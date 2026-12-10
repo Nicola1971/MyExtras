@@ -28,7 +28,7 @@ Convive con lo Store originale (Extras): usa la cartella `assets/modules/myextra
 | `cache_ttl` | 3600 | Secondi di validità della cache del catalogo (il pulsante "Aggiorna catalogo" la ignora) |
 | `error_ttl` | 300 | Se l'ultimo aggiornamento ha avuto errori, la cache vale solo questi secondi |
 | `max_versions` | 10 | Versioni mostrate per pacchetto nella tendina |
-| `copy_dirs` | assets | Cartelle del pacchetto copiate nella root del sito |
+| `copy_dirs` | assets | Cartelle del pacchetto copiate nella root del sito; accetta anche sottocartelle (vedi *Temi del manager*) |
 | `ssl_verify` | 1 | Verifica dei certificati HTTPS (vedi nota WAMP) |
 | `allow_upload` | 1 | Mostra il riquadro "Installa da file" |
 | `sort_default` | name | Ordine iniziale dell'elenco: `name` (nome) o `date` (data dell'ultima release, più recenti prima). La scelta fatta con il selettore viene ricordata nel browser |
@@ -123,6 +123,24 @@ Il token è salvato in chiaro nelle proprietà del modulo: usa un token *fine-gr
 Se compare un errore di certificato SSL, PHP non trova i certificati CA: scarica `cacert.pem`
 (https://curl.se/docs/caextract.html) e imposta in `php.ini` `curl.cainfo` e `openssl.cafile` con il suo percorso.
 Disattivare `ssl_verify` funziona ma è sconsigliato.
+
+## Temi del manager
+
+Per sicurezza MyExtras copia nel sito solo le cartelle elencate in `copy_dirs` (default: `assets`). Un tema del
+manager di solito ha la struttura `manager/media/style/nome-tema/…`, quindi con la configurazione predefinita
+i suoi file **non vengono copiati**.
+
+Per installare un tema hai due possibilità:
+
+- **Caricarlo via FTP**: è una sola cartella, quindi basta copiare `manager/media/style/nome-tema/` nel sito e
+  selezionare il tema nella configurazione del manager.
+- **Installarlo con MyExtras**: aggiungi la sottocartella dei temi a `copy_dirs`, per esempio
+  `assets,manager/media/style`, e reimposta il valore predefinito a installazione finita.
+  Evita `assets,manager`: permetterebbe a un pacchetto di sovrascrivere i file del manager (processori,
+  include, `index.php`).
+
+Chi prepara un tema da distribuire con MyExtras deve quindi usare nello ZIP la struttura
+`manager/media/style/nome-tema/…` e indicare nelle istruzioni il valore di `copy_dirs` da impostare.
 
 ## Evolution 3.x (sperimentale)
 
