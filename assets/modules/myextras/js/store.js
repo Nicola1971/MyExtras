@@ -1,0 +1,237 @@
+/**
+ * MyExtras — interfaccia del modulo (jQuery 1.8).
+ * Tutte le chiamate vanno al modulo stesso (index.php?a=112&id=N&action=...),
+ * che costruisce il catalogo lato server: nessun server esterno, nessun problema CORS.
+ */
+var MyX = {
+    token: '',
+    L: {},
+    items: [],
+    categories: [],
+    current: 'all',
+
+    base: function () {
+        var m = location.search.match(/[?&]id=(\d+)/);
+        return location.pathname + '?a=112&id=' + (m ? m[1] : '');
+    },
+
+    esc: function (s) {
+        return String(s === undefined || s === null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    },
+
+    fill: function (tpl, data) {
+        return tpl.replace(/%(\w+)%/g, function (m, key) {
+            if (key.indexOf('L_') === 0) { return MyX.esc(MyX.L[key.substr(2)] || ''); }
+            if (key === 'options') { return data.options || ''; }   // già escapato
+            return MyX.esc(data[key]);
+        });
+    },
+
+    init: function () {
+        var cfg = $('#store_config');
+        MyX.token = cfg.attr('data-token');
+        try { MyX.L = $.parseJSON(cfg.attr('data-lang')); } catch (e) { MyX.L = {}; }
+
+        $('.category_list').on('click', 'a', function () {
+            MyX.current = $(this).attr('data-id');
+            $('.category_list li').removeClass('active');
+            $(this).closest('li').addClass('active');
+            MyX.renderList();
+            return false;
+        });
+        $('.item_list').on('click', '.item-install', function () {
+            MyX.install($(this).closest('.catalog_item'));
+            return false;
+        });
+        $('.item_list').on('click', '.item-reinstall, .item-update', function () {
+            if (confirm(MyX.L.alert_overwrite)) { MyX.install($(this).closest('.catalog_item')); }
+            return false;
+        });
+        $('.item_list').on('click', '.item-more', function () {
+            MyX.more($(this).closest('.catalog_item').attr('data-id'));
+            return false;
+        });
+        $('#store_search').on('keyup', function () { MyX.search($(this).val()); });
+        $('#store_refresh').on('click', function () { MyX.load(true); });
+        MyX.initUpload();
+        MyX.load(false);
+    },
+
+    load: function (refresh) {
+        $('.item_list').html('<div class="col-sm-12"><p><i class="fa fa-spinner fa-spin"></i> ' + MyX.esc(MyX.L.loading) + '</p></div>');
+        $('#store_refresh').prop('disabled', true);
+        $.ajax({
+            url: MyX.base() + '&action=api' + (refresh ? '&refresh=1' : ''),
+            type: 'POST',
+            data: { token: MyX.token },
+            dataType: 'json',
+            cache: false,
+            success: function (data) {
+                $('#store_refresh').prop('disabled', false);
+                if (!data || !data.result) {
+                    MyX.showErrors([data && data.error ? data.error : 'Errore']);
+                    return;
+                }
+                MyX.items = data.items || [];
+                MyX.categories = data.categories || [];
+                MyX.showErrors(data.errors || []);
+                $('#store_updated').text(MyX.L.catalog_updated + ': ' + data.updated + (data.cached ? ' (' + MyX.L.from_cache + ')' : ''));
+                MyX.renderCategories();
+                MyX.renderList();
+            },
+            error: function (xhr) {
+                $('#store_refresh').prop('disabled', false);
+                MyX.showErrors(['HTTP ' + xhr.status + ': ' + (xhr.responseText || '').substr(0, 300)]);
+            }
+        });
+    },
+
+    showErrors: function (list) {
+        var box = $('#store_errors');
+        if (!list.length) { box.hide().empty(); return; }
+        box.html($.map(list, function (e) { return '<div>' + MyX.esc(e) + '</div>'; }).join('')).show();
+    },
+
+    renderCategories: function () {
+        var tpl = $('#tpl_category').html(), html = '', exists = false;
+        $.each(MyX.categories, function (i, c) {
+            if (c.id === MyX.current) { exists = true; }
+            html += MyX.fill(tpl, c);
+        });
+        if (!exists) { MyX.current = 'all'; }
+        $('.category_list').html('<ul>' + html + '</ul>');
+        $('.category_list a[data-id="' + MyX.current + '"]').closest('li').addClass('active');
+    },
+
+    typeLabel: function (t) {
+        return MyX.L['type_' + t] || t;
+    },
+
+    renderList: function () {
+        var tpl = $('#tpl_list').html(), html = '', cur = MyX.current;
+        $.each(MyX.items, function (i, it) {
+            if (cur !== 'all' && !(cur === 'updates' && it.cls === 'pack_update') && it.cat !== cur) { return; }
+            var opts = $.map(it.versions, function (v) {
+                return '<option value="' + MyX.esc(v.version) + '">' + MyX.esc(v.label) + '</option>';
+            }).join('');
+            html += MyX.fill(tpl, $.extend({}, it, { options: opts, type: MyX.typeLabel(it.type) }));
+        });
+        var list = $('.item_list');
+        list.html(html || '<div class="col-sm-12"><p>' + MyX.esc(MyX.L.no_packages) + '</p></div>');
+        list.find('.catalog_item').each(function () {
+            var img = $(this).find('img[data-src]');
+            if (img.attr('data-src')) { img.attr('src', img.attr('data-src')); } else { img.remove(); }
+            var sel = $(this).find('select[name=link]');
+            if (sel.find('option').length < 2) { sel.hide(); }
+        });
+        if (window.myxApplyLayout) { window.myxApplyLayout(); }
+        MyX.search($('#store_search').val() || '');
+    },
+
+    search: function (val) {
+        val = (val || '').toLowerCase();
+        $('.item_list .catalog_item').each(function () {
+            var t = ($(this).find('h3').text() + ' ' + $(this).find('.descript').text()).toLowerCase();
+            $(this).toggle(t.indexOf(val) >= 0);
+        });
+    },
+
+    find: function (id) {
+        for (var i = 0; i < MyX.items.length; i++) { if (MyX.items[i].id === id) { return MyX.items[i]; } }
+        return null;
+    },
+
+    more: function (id) {
+        var it = MyX.find(id), L = MyX.L, e = MyX.esc;
+        if (!it) { return; }
+        var html = '<h2>' + e(it.title) + ' ' + e(it.version) + '</h2><h3>' + e(MyX.typeLabel(it.type)) + '</h3>'
+            + '<p>' + e(it.description) + '</p>'
+            + '<p><span class="fa fa-refresh"></span> ' + e(L.version) + ': <strong>' + e(it.version) + '</strong><br>'
+            + '<span class="fa fa-clock-o"></span> ' + e(L.date) + ': <strong>' + e(it.date) + '</strong><br>'
+            + '<span class="fa fa-user"></span> ' + e(L.author) + ': <strong>' + e(it.author) + '</strong>'
+            + (it.downloads !== '' ? '<br><span class="fa fa-download"></span> ' + e(L.downloads) + ': <strong>' + e(it.downloads) + '</strong>' : '')
+            + '</p>'
+            + (it.homepage ? '<p><a href="' + e(it.homepage) + '" target="_blank" rel="noopener">' + e(L.homepage) + '</a></p>' : '');
+        if (window.parent && window.parent.modx && window.parent.modx.popup) {
+            window.parent.modx.popup({ content: html, type: 'default', width: '420px', height: '420px', hide: 0, hover: 0, overlay: 0, overlayclose: 1 });
+        } else {
+            $.fancybox.open({ content: '<div style="max-width:420px">' + html + '</div>' });
+        }
+    },
+
+    install: function (el) {
+        var id = el.attr('data-id'), it = MyX.find(id);
+        if (!it) { return; }
+        var ver = el.find('select[name=link]').val() || it.version;
+        var q = '&action=install&pkg=' + encodeURIComponent(id) + '&ver=' + encodeURIComponent(ver) + '&token=' + encodeURIComponent(MyX.token);
+
+        if (it.type === 'package') {
+            // installer completo con opzioni, in un iframe (come lo Store originale)
+            $.fancybox.open({ href: MyX.base() + q, type: 'iframe', afterClose: function () { MyX.load(false); } });
+            return;
+        }
+        $('.item_list .catalog_item').addClass('blocked');
+        el.find('.loader').show();
+        $.ajax({
+            url: MyX.base() + q + '&method=fast',
+            type: 'POST',
+            data: { method: 'fast', token: MyX.token },
+            dataType: 'json',
+            success: function (res) {
+                el.find('.loader').hide();
+                $('.item_list .catalog_item').removeClass('blocked');
+                if (!res || !res.result) {
+                    alert(MyX.L.install_error + ':\n\n' + (res && res.error ? res.error : '?'));
+                    return;
+                }
+                var inf = el.find('.informer-ok');
+                inf.css({ display: 'block', opacity: 0 }).animate({ opacity: 1 }, 500, function () {
+                    inf.delay(1500).animate({ opacity: 0 }, 1500, function () { inf.hide(); MyX.load(false); });
+                });
+            },
+            error: function (xhr) {
+                el.find('.loader').hide();
+                $('.item_list .catalog_item').removeClass('blocked');
+                alert(MyX.L.install_error + ':\n\nHTTP ' + xhr.status + '\n' + (xhr.responseText || '').replace(/<[^>]+>/g, '').substr(0, 500));
+            }
+        });
+    },
+
+    initUpload: function () {
+        var file = null;
+        $('#install_file').on('change', function () { file = this.files[0]; });
+        $('#install_file_btn').on('click', function () {
+            if (!file) { return; }
+            $('#install_file_resp').html('');
+            $('#install_file_prg').fadeIn();
+            $('#install_file_btn').fadeOut();
+            $.ajax({
+                url: MyX.base() + '&action=install_file&method=fast',
+                type: 'POST',
+                data: new FormData($('#install_file_form')[0]),
+                cache: false, contentType: false, processData: false,
+                xhr: function () {
+                    var x = $.ajaxSettings.xhr();
+                    if (x.upload) {
+                        x.upload.addEventListener('progress', function (e) {
+                            if (e.lengthComputable) { $('#install_file_prg').attr({ value: e.loaded, max: e.total }); }
+                        }, false);
+                    }
+                    return x;
+                }
+            }).always(function (resp) {
+                var text = typeof resp === 'string' ? resp : (resp && resp.responseText) || '';
+                $('#install_file_resp').html(MyX.esc(file.name) + '<br>' + text);
+                $('#install_file_prg').fadeOut().attr({ value: 0 });
+                $('#install_file_btn').fadeIn();
+                $('#install_file_form')[0].reset();
+                file = null;
+                MyX.load(false);
+            });
+        });
+    }
+};
+
+$(function () { MyX.init(); });

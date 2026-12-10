@@ -1,0 +1,135 @@
+<?php
+/**
+ * Sorgente JSON: un catalogo statico (packages.json) pubblicato su un sito
+ * o un file locale del sito (percorso relativo alla root, es. assets/files/packages.json).
+ *
+ * Formato:
+ * {
+ *   "packages": [
+ *     {
+ *       "id": "evotoc",
+ *       "title": "evoTOC",
+ *       "type": "snippet",              // snippet | plugin | module | package
+ *       "name_in_modx": "evoTOC",
+ *       "category": "Navigazione",
+ *       "description": "...",
+ *       "author": "...",
+ *       "image": "https://.../thumb.png",
+ *       "homepage": "https://...",
+ *       "versions": [
+ *         { "version": "1.2", "date": "2026-10-11", "file": "https://.../evotoc-1.2.zip", "sha256": "..." }
+ *       ]
+ *     }
+ *   ]
+ * }
+ */
+class MyExtrasJsonSource
+{
+    private $http;
+    private $location;
+    private $index;
+
+    public function __construct(MyExtrasHttp $http, $location, $index)
+    {
+        $this->http = $http;
+        $this->location = trim((string)$location);
+        $this->index = (int)$index;
+    }
+
+    public function fetch(array &$errors, array $previous = array())
+    {
+        $isRemote = (bool)preg_match('#^https?://#i', $this->location);
+        if ($isRemote) {
+            $body = $this->http->get($this->location, 'application/json');
+            if ($body === null) {
+                $errors[] = MyExtrasLang::t('err_catalog', $this->location, $this->http->describeError());
+                return null;
+            }
+        } else {
+            $base = realpath(MODX_BASE_PATH);
+            $file = realpath(MODX_BASE_PATH . ltrim($this->location, '/\\'));
+            if ($file === false || strpos($file, $base) !== 0 || !is_file($file)) {
+                $errors[] = MyExtrasLang::t('err_catalog_local', $this->location);
+                return null;
+            }
+            $body = file_get_contents($file);
+        }
+
+        $data = json_decode((string)$body, true);
+        if (!is_array($data) || !isset($data['packages']) || !is_array($data['packages'])) {
+            $errors[] = MyExtrasLang::t('err_catalog', $this->location, MyExtrasLang::t('err_catalog_format'));
+            return null;
+        }
+
+        $out = array();
+        foreach ($data['packages'] as $i => $p) {
+            if (!is_array($p) || empty($p['id']) || empty($p['versions']) || !is_array($p['versions'])) {
+                $errors[] = MyExtrasLang::t('err_catalog', $this->location, MyExtrasLang::t('err_catalog_item', $i));
+                continue;
+            }
+            $versions = array();
+            foreach ($p['versions'] as $v) {
+                if (empty($v['file']) || !isset($v['version'])) {
+                    continue;
+                }
+                $file = (string)$v['file'];
+                if (!preg_match('#^https?://#i', $file)) {
+                    if (!$isRemote) {
+                        continue; // nei cataloghi locali servono URL assoluti
+                    }
+                    $file = $this->resolve($this->location, $file);
+                }
+                $versions[] = array(
+                    'version' => (string)$v['version'],
+                    'label'   => isset($v['label']) ? (string)$v['label'] : (string)$v['version'],
+                    'date'    => isset($v['date']) ? (string)$v['date'] : '',
+                    'file'    => $file,
+                    'accept'  => '',
+                    'sha256'  => isset($v['sha256']) ? strtolower((string)$v['sha256']) : '',
+                );
+            }
+            if (empty($versions)) {
+                continue;
+            }
+            $out[] = array(
+                'id'           => 'web' . $this->index . '-' . trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($p['id'])), '-'),
+                'source'       => 'json:' . $this->location,
+                'title'        => isset($p['title']) ? (string)$p['title'] : (string)$p['id'],
+                'description'  => isset($p['description']) ? (string)$p['description'] : '',
+                'type'         => isset($p['type']) ? strtolower((string)$p['type']) : 'package',
+                'name_in_modx' => isset($p['name_in_modx']) ? (string)$p['name_in_modx'] : (isset($p['title']) ? (string)$p['title'] : ''),
+                'element_type' => isset($p['element_type']) ? strtolower((string)$p['element_type']) : '',
+                'category'     => isset($p['category']) ? (string)$p['category'] : '',
+                'author'       => isset($p['author']) ? (string)$p['author'] : '',
+                'homepage'     => isset($p['homepage']) ? (string)$p['homepage'] : '',
+                'image'        => isset($p['image']) ? (string)$p['image'] : '',
+                'downloads'    => isset($p['downloads']) ? $p['downloads'] : '',
+                'versions'     => $versions,
+            );
+        }
+        return $out;
+    }
+
+    private function resolve($baseUrl, $rel)
+    {
+        if (strpos($rel, '//') === 0) {
+            return parse_url($baseUrl, PHP_URL_SCHEME) . ':' . $rel;
+        }
+        $p = parse_url($baseUrl);
+        $root = $p['scheme'] . '://' . $p['host'] . (isset($p['port']) ? ':' . $p['port'] : '');
+        if (strpos($rel, '/') === 0) {
+            return $root . $rel;
+        }
+        $dir = isset($p['path']) ? preg_replace('#/[^/]*$#', '/', $p['path']) : '/';
+        // normalizza ./ e ../
+        $out = array();
+        foreach (explode('/', $dir . $rel) as $seg) {
+            if ($seg === '..') {
+                array_pop($out);
+            } elseif ($seg !== '.' && $seg !== '') {
+                $out[] = $seg;
+            }
+        }
+        return $root . '/' . implode('/', $out);
+    }
+}

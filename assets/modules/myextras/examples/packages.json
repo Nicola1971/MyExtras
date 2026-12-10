@@ -1,0 +1,29 @@
+{
+  "packages": [
+    {
+      "id": "evotoc",
+      "title": "evoTOC",
+      "type": "snippet",
+      "name_in_modx": "evoTOC",
+      "category": "Navigazione",
+      "description": "Indice dei contenuti automatico",
+      "author": "Nicola Lambathakis",
+      "image": "https://www.miosito.it/assets/extras/evotoc.png",
+      "homepage": "https://github.com/Nicola1971/evoTOC",
+      "versions": [
+        { "version": "1.2", "date": "2026-10-11", "file": "evotoc-1.2.zip", "sha256": "" },
+        { "version": "1.1", "date": "2026-06-01", "file": "evotoc-1.1.zip" }
+      ]
+    },
+    {
+      "id": "pacchetto-cliente-x",
+      "title": "Pacchetto cliente X",
+      "type": "package",
+      "category": "Clienti",
+      "description": "Template, chunk e TV del sito del cliente X",
+      "versions": [
+        { "version": "2.0", "date": "2026-12-01", "file": "https://www.miosito.it/extras/cliente-x-2.0.zip" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,230 @@
+<?php
+/**
+ * MyExtrasCatalog — unisce le sorgenti, gestisce la cache su file
+ * e prepara il JSON per l'interfaccia del modulo.
+ */
+class MyExtrasCatalog
+{
+    private $cfg;
+    private $http;
+    private $cacheFile;
+
+    public function __construct(array $cfg, MyExtrasHttp $http, $cacheDir)
+    {
+        $this->cfg = $cfg;
+        $this->http = $http;
+        $this->cacheFile = rtrim($cacheDir, '/\\') . '/catalog.json';
+    }
+
+    /** Impronta della configurazione delle sorgenti: se cambia, la cache non vale più. */
+    private function fingerprint()
+    {
+        $c = $this->cfg;
+        return md5(json_encode(array(
+            $c['github_users'], $c['github_repos'], $c['github_topic'], $c['include_branches'],
+            $c['json_sources'], $c['max_versions'], $this->http->hasToken(),
+        )));
+    }
+
+    private function readCache()
+    {
+        if (!is_file($this->cacheFile)) {
+            return null;
+        }
+        $data = json_decode((string)file_get_contents($this->cacheFile), true);
+        if (!is_array($data) || !isset($data['fingerprint']) || $data['fingerprint'] !== $this->fingerprint()) {
+            return null;
+        }
+        return $data;
+    }
+
+    /**
+     * @return array ['packages' => [...], 'errors' => [...], 'updated' => ts, 'cached' => bool]
+     */
+    public function load($refresh = false)
+    {
+        $cache = $this->readCache();
+        // limite API GitHub ancora attivo: niente richieste, si usa la cache (anche con "Aggiorna catalogo")
+        if ($cache && !empty($cache['limited_until']) && (int)$cache['limited_until'] > time()) {
+            $this->http->limitedUntil = (int)$cache['limited_until'];
+            $cache['errors'] = array($this->http->limitMessage());
+            $cache['cached'] = true;
+            return $cache;
+        }
+        $ttl = max(60, (int)$this->cfg['cache_ttl']);
+        // se l'ultimo aggiornamento ha avuto errori (rete, SSL, limite API), riprova dopo pochi minuti
+        if ($cache && !empty($cache['errors'])) {
+            $ttl = min($ttl, (int)$this->cfg['error_ttl']);
+        }
+        if (!$refresh && $cache && (time() - (int)$cache['updated']) < $ttl) {
+            $cache['cached'] = true;
+            return $cache;
+        }
+
+        $previous = array();
+        if ($cache) {
+            foreach ($cache['packages'] as $p) {
+                $previous[$p['id']] = $p;
+            }
+        }
+
+        $errors = array();
+        $packages = array();
+        $sources = array();
+
+        if (!empty($this->cfg['github_users']) || !empty($this->cfg['github_repos'])) {
+            $sources[] = new MyExtrasGithubSource(
+                $this->http,
+                $this->cfg['github_users'],
+                $this->cfg['github_repos'],
+                $this->cfg['github_topic'],
+                $this->cfg['include_branches'],
+                $this->cfg['max_versions']
+            );
+        }
+        foreach ($this->cfg['json_sources'] as $i => $loc) {
+            $sources[] = new MyExtrasJsonSource($this->http, $loc, $i + 1);
+        }
+        if (empty($sources)) {
+            $errors[] = MyExtrasLang::t('err_no_sources');
+        }
+
+        foreach ($sources as $src) {
+            $list = $src->fetch($errors, $previous);
+            if ($list === null) {
+                // sorgente irraggiungibile: conserva i pacchetti che aveva in cache
+                $prefix = $src instanceof MyExtrasGithubSource ? 'github:' : 'json:';
+                foreach ($previous as $p) {
+                    if (strpos($p['source'], $prefix) === 0) {
+                        $packages[$p['id']] = $p;
+                    }
+                }
+                continue;
+            }
+            foreach ($list as $p) {
+                if (isset($packages[$p['id']])) {
+                    continue; // primo arrivato vince
+                }
+                $packages[$p['id']] = $p;
+            }
+        }
+
+        uasort($packages, function ($a, $b) {
+            return strcasecmp($a['title'], $b['title']);
+        });
+
+        // con il limite raggiunto ogni repository darebbe lo stesso errore: un solo messaggio
+        if ($this->http->isLimited()) {
+            $errors = array_merge(array($this->http->limitMessage()), array_filter($errors, function ($e) {
+                return strpos($e, MyExtrasLang::t('err_rate_limit')) === false;
+            }));
+        }
+        $data = array(
+            'fingerprint'   => $this->fingerprint(),
+            'updated'       => time(),
+            'packages'      => array_values($packages),
+            'errors'        => array_values(array_unique($errors)),
+            'limited_until' => $this->http->limitedUntil,
+        );
+        if (!is_dir(dirname($this->cacheFile))) {
+            @mkdir(dirname($this->cacheFile), 0755, true);
+        }
+        @file_put_contents($this->cacheFile, json_encode($data), LOCK_EX);
+        $data['cached'] = false;
+        return $data;
+    }
+
+    /** Cerca pacchetto e versione nel catalogo in cache (mai dati dal client). */
+    public function findVersion($pkgId, $version)
+    {
+        $data = $this->load(false);
+        foreach ($data['packages'] as $p) {
+            if ($p['id'] !== $pkgId) {
+                continue;
+            }
+            foreach ($p['versions'] as $v) {
+                if ($version === '' || (string)$v['version'] === (string)$version) {
+                    return array($p, $v);
+                }
+            }
+            return null;
+        }
+        return null;
+    }
+
+    /**
+     * Struttura per store.js: categorie + elenco, con stato installazione calcolato lato server.
+     * @param array $installed ['snippets' => [name => version], 'plugins' => ..., 'modules' => ...]
+     */
+    public function toClient(array $data, array $installed, array $lang)
+    {
+        $items = array();
+        $cats = array();
+        foreach ($data['packages'] as $p) {
+            $latest = $p['versions'][0]['version'];
+            $checkType = $p['element_type'] !== '' ? $p['element_type'] : $p['type'];
+            $map = array('snippet' => 'snippets', 'plugin' => 'plugins', 'module' => 'modules');
+            $current = '';
+            $state = 'pack_install';
+            if (isset($map[$checkType]) && isset($installed[$map[$checkType]][$p['name_in_modx']])) {
+                $current = (string)$installed[$map[$checkType]][$p['name_in_modx']];
+                $state = ($current !== '' && version_compare($current, $latest, '<')) ? 'pack_update' : 'pack_reinstall';
+            }
+            $catTitle = $p['category'] !== '' ? $p['category'] : $this->typeLabel($p['type'], $lang);
+            $catId = 'c-' . substr(md5(mb_strtolower($catTitle, 'UTF-8')), 0, 8);
+            if (!isset($cats[$catId])) {
+                $cats[$catId] = array('id' => $catId, 'title' => $catTitle, 'count' => 0);
+            }
+            $cats[$catId]['count']++;
+
+            $versions = array();
+            foreach ($p['versions'] as $v) {
+                $versions[] = array('version' => $v['version'], 'label' => $v['label'], 'date' => $v['date']);
+            }
+            $items[] = array(
+                'id'              => $p['id'],
+                'cat'             => $catId,
+                'title'           => $p['title'],
+                'description'     => $p['description'],
+                'type'            => $p['type'],
+                'author'          => $p['author'],
+                'homepage'        => $p['homepage'],
+                'image'           => $p['image'],
+                'downloads'       => $p['downloads'],
+                'version'         => $latest,
+                'date'            => $p['versions'][0]['date'],
+                'versions'        => $versions,
+                'current_version' => $current,
+                'cls'             => $state,
+                'source'          => $p['source'],
+            );
+        }
+        uasort($cats, function ($a, $b) {
+            return strcasecmp($a['title'], $b['title']);
+        });
+        $updates = 0;
+        foreach ($items as $it) {
+            if ($it['cls'] === 'pack_update') {
+                $updates++;
+            }
+        }
+        $categories = array(array('id' => 'all', 'title' => $lang['all'], 'count' => count($items)));
+        if ($updates) {
+            $categories[] = array('id' => 'updates', 'title' => $lang['updates_available'], 'count' => $updates);
+        }
+        return array(
+            'result'     => true,
+            'categories' => array_merge($categories, array_values($cats)),
+            'items'      => $items,
+            'errors'     => $data['errors'],
+            'updated'    => date('d/m/Y H:i', (int)$data['updated']),
+            'cached'     => !empty($data['cached']),
+        );
+    }
+
+    private function typeLabel($type, array $lang)
+    {
+        $k = 'type_' . $type;
+        return isset($lang[$k]) ? $lang[$k] : ucfirst($type);
+    }
+}

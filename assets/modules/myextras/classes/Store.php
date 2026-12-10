@@ -1,0 +1,317 @@
+<?php
+/**
+ * MyExtras — controller del modulo.
+ */
+class MyExtras
+{
+    private $modx;
+    private $cfg;
+    private $lang = array();
+    private $http;
+    private $catalog;
+
+    public function __construct($modx, array $params)
+    {
+        $this->modx = $modx;
+        $this->cfg = self::config($params);
+        $this->loadLang();
+        $this->http = new MyExtrasHttp($this->cfg['github_token'], $this->cfg['ssl_verify']);
+        $this->catalog = new MyExtrasCatalog($this->cfg, $this->http, MYX_WORK);
+    }
+
+    /** Normalizza la configurazione del modulo (scheda "Configurazione"). */
+    public static function config(array $p)
+    {
+        $list = function ($key) use ($p) {
+            if (!isset($p[$key])) {
+                return array();
+            }
+            return array_values(array_filter(array_map('trim', preg_split('/[\s,;]+/', (string)$p[$key]))));
+        };
+        $int = function ($key, $def) use ($p) {
+            return isset($p[$key]) && $p[$key] !== '' ? (int)$p[$key] : $def;
+        };
+        $bool = function ($key, $def) use ($p) {
+            if (!isset($p[$key]) || $p[$key] === '') {
+                return $def;
+            }
+            return in_array(strtolower((string)$p[$key]), array('1', 'yes', 'true', 'si', 'sì', 'on'), true);
+        };
+        $repos = array_values(array_filter($list('github_repos'), function ($r) {
+            return (bool)preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#', $r);
+        }));
+        $users = array_values(array_filter($list('github_users'), function ($u) {
+            return (bool)preg_match('#^[A-Za-z0-9-]+$#', $u);
+        }));
+        $copy = $list('copy_dirs');
+        return array(
+            'store_name'       => isset($p['store_name']) ? trim((string)$p['store_name']) : '',
+            'github_users'     => $users,
+            'github_repos'     => $repos,
+            'github_topic'     => isset($p['github_topic']) ? trim((string)$p['github_topic']) : 'evo-extra',
+            'github_token'     => isset($p['github_token']) ? trim((string)$p['github_token']) : '',
+            'include_branches' => $bool('include_branches', false),
+            'json_sources'     => $list('json_sources'),
+            'cache_ttl'        => $int('cache_ttl', 3600),
+            'error_ttl'        => max(60, $int('error_ttl', 300)),
+            'max_versions'     => $int('max_versions', 10),
+            'copy_dirs'        => $copy ? $copy : array('assets'),
+            'ssl_verify'       => $bool('ssl_verify', true),
+            'allow_upload'     => $bool('allow_upload', true),
+        );
+    }
+
+    public function handle($action)
+    {
+        switch ($action) {
+            case 'api':
+                $this->actionApi();
+                break;
+            case 'install':
+                $this->actionInstall();
+                break;
+            case 'install_file':
+                $this->actionInstallFile();
+                break;
+            default:
+                $this->actionView();
+        }
+    }
+
+    // ------------------------------------------------------------------ azioni
+
+    private function actionView()
+    {
+        $L = $this->lang;
+        $theme = isset($this->modx->config['manager_theme']) ? $this->modx->config['manager_theme'] : 'default';
+        $evt = $this->modx->invokeEvent('OnManagerMainFrameHeaderHTMLBlock');
+        $ph = array_merge($L, array(
+            'site_url'       => $this->modx->config['site_url'],
+            'manager_theme'  => $theme,
+            'store_name'     => $this->cfg['store_name'] !== '' ? htmlspecialchars($this->cfg['store_name'], ENT_QUOTES, 'UTF-8') : $L['store_name'],
+            'v'              => MYX_VERSION,
+            'token'          => $this->token(),
+            'lang_json'      => htmlspecialchars(json_encode($this->jsLang()), ENT_QUOTES, 'UTF-8'),
+            'body_class_name'=> (isset($this->modx->config['manager_theme_mode']) && $this->modx->config['manager_theme_mode'] == 4) ? 'darkness' : '',
+            'upload_style'   => $this->cfg['allow_upload'] ? '' : 'display:none',
+            'sources_info'   => $this->sourcesInfo(),
+            'onManagerMainFrameHeaderHTMLBlock' => is_array($evt) ? implode("\n", $evt) : '',
+        ));
+        $tpl = file_get_contents(MYX_PATH . 'template/main.html');
+        foreach ($ph as $k => $v) {
+            if (is_scalar($v)) {
+                $tpl = str_replace('[+' . $k . '+]', (string)$v, $tpl);
+            }
+        }
+        echo $tpl;
+    }
+
+    private function actionApi()
+    {
+        $refresh = !empty($_REQUEST['refresh']);
+        if ($refresh && !$this->checkToken()) {
+            $this->json(array('result' => false, 'error' => $this->lang['error_token']));
+        }
+        $data = $this->catalog->load($refresh);
+        $this->json($this->catalog->toClient($data, $this->installedVersions(), $this->lang));
+    }
+
+    /**
+     * Installazione da catalogo.
+     * method=fast  → POST AJAX, risposta JSON, installer veloce
+     * altrimenti   → GET in un iframe, redirect all'installer con opzioni (tipo "package")
+     */
+    private function actionInstall()
+    {
+        $fast = (isset($_REQUEST['method']) && $_REQUEST['method'] === 'fast');
+        $fail = function ($msg) use ($fast) {
+            if ($fast) {
+                $this->json(array('result' => false, 'error' => $msg));
+            }
+            $this->htmlError($msg);
+        };
+
+        if (!$this->checkToken()) {
+            $fail($this->lang['error_token']);
+        }
+        $pkgId = isset($_REQUEST['pkg']) ? (string)$_REQUEST['pkg'] : '';
+        $ver = isset($_REQUEST['ver']) ? (string)$_REQUEST['ver'] : '';
+        $found = $this->catalog->findVersion($pkgId, $ver);
+        if (!$found) {
+            $fail($this->lang['error_not_in_catalog']);
+        }
+        list($pkg, $version) = $found;
+
+        $inst = new MyExtrasInstaller(MYX_WORK, $this->cfg['copy_dirs']);
+        if (!$inst->begin()) {
+            $fail(implode("\n", $inst->errors));
+        }
+        $accept = !empty($version['accept']) ? $version['accept'] : 'application/octet-stream, application/zip, */*';
+        if (!$this->http->downloadZip($version['file'], $inst->zipPath(), $accept)) {
+            $err = $this->http->describeError();
+            $inst->cleanup();
+            $fail($this->lang['error_download'] . ': ' . $err);
+        }
+        if (!$inst->verifySha256(isset($version['sha256']) ? $version['sha256'] : '') || !$inst->unpack()) {
+            $err = implode("\n", $inst->errors);
+            $inst->cleanup();
+            $fail($err);
+        }
+
+        $this->modx->logEvent(0, 1, 'MyExtras: ' . $pkg['title'] . ' ' . $version['version'] . ' (' . $version['file'] . ')', 'MyExtras');
+
+        if (!$fast) {
+            header('Location: ' . $this->modx->config['site_url'] . MYX_URL . 'installer/index.php?action=options');
+            exit;
+        }
+        $res = myextras_run_fast_installer(MYX_PATH . 'installer');
+        $inst->cleanup();
+        $this->json(array(
+            'result'  => $res['errors'] == 0,
+            'error'   => $res['errors'] ? trim(strip_tags(str_replace(array('</p>', '<br />', '<br>'), "\n", $res['output']))) : '',
+            'title'   => $pkg['title'],
+            'version' => $version['version'],
+        ));
+    }
+
+    private function actionInstallFile()
+    {
+        if (!$this->cfg['allow_upload']) {
+            die($this->lang['error_upload_disabled']);
+        }
+        if (!$this->checkToken()) {
+            die($this->lang['error_token']);
+        }
+        if (empty($_FILES['install_file']) || $_FILES['install_file']['error'] !== UPLOAD_ERR_OK) {
+            die($this->lang['error_upload']);
+        }
+        if (strtolower(pathinfo($_FILES['install_file']['name'], PATHINFO_EXTENSION)) !== 'zip') {
+            die('Only ZIP files allowed');
+        }
+        $inst = new MyExtrasInstaller(MYX_WORK, $this->cfg['copy_dirs']);
+        if (!$inst->begin() || !move_uploaded_file($_FILES['install_file']['tmp_name'], $inst->zipPath()) || !$inst->unpack()) {
+            $err = $inst->errors ? implode('<br>', array_map('htmlspecialchars', $inst->errors)) : $this->lang['error_upload'];
+            $inst->cleanup();
+            die($err);
+        }
+        $this->modx->logEvent(0, 1, 'MyExtras: upload ' . basename($_FILES['install_file']['name']), 'MyExtras');
+        $res = myextras_run_fast_installer(MYX_PATH . 'installer');
+        $inst->cleanup();
+        die($res['errors'] ? $res['output'] : $this->lang['install_file_success']);
+    }
+
+    // ------------------------------------------------------------------ helper
+
+    /** Versioni installate, lette dal <strong>x.y</strong> nella descrizione (come lo Store originale). */
+    private function installedVersions()
+    {
+        $out = array();
+        foreach (array('snippets', 'plugins', 'modules') as $t) {
+            $out[$t] = array();
+            $rs = $this->modx->db->select('name, description', $this->modx->getFullTableName('site_' . $t));
+            while ($row = $this->modx->db->getRow($rs)) {
+                $out[$t][$row['name']] = preg_match('#<strong>(.*?)</strong>#s', (string)$row['description'], $m) ? trim(strip_tags($m[1])) : '';
+            }
+        }
+        return $out;
+    }
+
+    private function token()
+    {
+        if (empty($_SESSION['myextras_token'])) {
+            $_SESSION['myextras_token'] = bin2hex(random_bytes(16));
+        }
+        return $_SESSION['myextras_token'];
+    }
+
+    private function checkToken()
+    {
+        $sent = isset($_REQUEST['token']) ? (string)$_REQUEST['token'] : '';
+        return $sent !== '' && !empty($_SESSION['myextras_token']) && hash_equals($_SESSION['myextras_token'], $sent);
+    }
+
+    private function sourcesInfo()
+    {
+        $c = $this->cfg;
+        $rows = array();
+        foreach ($c['github_users'] as $u) {
+            $rows[] = 'GitHub: <a href="https://github.com/' . rawurlencode($u) . '" target="_blank" rel="noopener">' . htmlspecialchars($u) . '</a>'
+                . ($c['github_topic'] !== '' ? ' <small>(topic: ' . htmlspecialchars($c['github_topic']) . ')</small>' : '');
+        }
+        foreach ($c['github_repos'] as $r) {
+            $rows[] = 'GitHub: <a href="https://github.com/' . htmlspecialchars($r) . '" target="_blank" rel="noopener">' . htmlspecialchars($r) . '</a>';
+        }
+        foreach ($c['json_sources'] as $j) {
+            $rows[] = 'JSON: ' . htmlspecialchars($j);
+        }
+        if (!$rows) {
+            return '<li><em>' . $this->lang['no_sources'] . '</em></li>';
+        }
+        return '<li>' . implode('</li><li>', $rows) . '</li>';
+    }
+
+    private function loadLang()
+    {
+        $_Lang = array();
+        include MYX_PATH . 'lang/english.php';
+        $lang = isset($this->modx->config['manager_language']) ? $this->modx->config['manager_language'] : 'english';
+        $file = MYX_PATH . 'lang/' . basename($lang) . '.php';
+        if ($lang !== 'english' && is_file($file)) {
+            include $file; // sovrascrive solo le chiavi tradotte
+        }
+        $this->lang = $_Lang;
+        MyExtrasLang::$s = $_Lang;
+    }
+
+    /** Stringhe usate da store.js */
+    private function jsLang()
+    {
+        $keys = array('install', 'reinstall', 'update', 'installed', 'installed2', 'alert_overwrite', 'more', 'version',
+            'date', 'author', 'downloads', 'homepage', 'no_packages', 'loading', 'install_error', 'install_ok', 'catalog_updated',
+            'from_cache', 'type_snippet', 'type_plugin', 'type_module', 'type_package');
+        $out = array();
+        foreach ($keys as $k) {
+            $out[$k] = isset($this->lang[$k]) ? $this->lang[$k] : $k;
+        }
+        return $out;
+    }
+
+    private function json(array $data)
+    {
+        if (ob_get_level() > 0) {
+            ob_clean();
+        }
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode($data);
+        exit;
+    }
+
+    private function htmlError($msg)
+    {
+        if (ob_get_level() > 0) {
+            ob_clean();
+        }
+        echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' . htmlspecialchars($this->lang['install_error']) . '</title></head>'
+            . '<body style="font-family:sans-serif;padding:20px"><h3 style="color:#c00">' . htmlspecialchars($this->lang['install_error']) . '</h3><pre style="white-space:pre-wrap">'
+            . htmlspecialchars($msg) . '</pre><p><a href="javascript:parent.jQuery.fancybox.close();">OK</a></p></body></html>';
+        exit;
+    }
+}
+
+/**
+ * Esegue l'installer veloce originale (instprocessor-fast.php) in uno scope isolato,
+ * così le sue variabili ($errors, $installPath, $modulePath…) non si mescolano a quelle del modulo.
+ */
+function myextras_run_fast_installer($installerDir)
+{
+    $modx = function_exists('evolutionCMS') ? evolutionCMS() : $GLOBALS['modx'];
+    $cwd = getcwd();
+    chdir($installerDir);
+    $errors = 0;
+    ob_start();
+    require $installerDir . '/instprocessor-fast.php';
+    $output = ob_get_clean();
+    chdir($cwd);
+    return array('errors' => (int)$errors, 'output' => $output);
+}

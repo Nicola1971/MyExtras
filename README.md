@@ -1,0 +1,138 @@
+# MyExtras per Evolution CMS 1.4
+
+Fork del modulo **Extras/Store** di Evolution CMS 1.4 (Bumkaka & Dmi3yy) che installa gli extras da
+**repository GitHub** (di uno o più utenti/organizzazioni, o da un elenco di repository) e/o da
+**cataloghi JSON** pubblicati su un sito, invece che dal server `extras.evo.im`.
+
+Convive con lo Store originale (Extras): usa la cartella `assets/modules/myextras/`, la cache
+`assets/cache/myextras/` e un proprio GUID.
+
+## Installazione
+
+1. Carica lo ZIP dal pannello "Installa da file" dello Store originale **oppure** copia a mano
+   `assets/modules/myextras/` nel sito e crea un modulo con il codice di
+   `install/assets/modules/myextras.tpl` (tutto ciò che segue il docblock) e le proprietà indicate in `@properties`.
+2. Apri il modulo → scheda **Configurazione** e imposta le sorgenti.
+
+## Configurazione
+
+| Parametro | Default | Descrizione |
+|---|---|---|
+| `store_name` | MyExtras | Titolo mostrato nel modulo |
+| `github_users` | Nicola1971 | Utenti o organizzazioni GitHub, separati da virgola |
+| `github_topic` | evo-extra | Topic richiesto sui repository. **Vuoto** = tutti i repository che hanno un `evo-extra.json` (più lento: legge il manifest di ogni repo) |
+| `github_repos` | | Repository aggiuntivi `owner/repo` (inclusi senza filtro topic; con token anche privati) |
+| `github_token` | | Token GitHub in sola lettura (facoltativo). Alza il limite API da 60 a 5000 richieste/ora e permette i repo privati |
+| `include_branches` | 0 | Se un repo non ha release né tag, offre lo ZIP del branch principale come versione `dev-main` |
+| `json_sources` | | Cataloghi JSON: URL (`https://…/packages.json`) o percorso dalla root del sito (`assets/files/packages.json`) |
+| `cache_ttl` | 3600 | Secondi di validità della cache del catalogo (il pulsante "Aggiorna catalogo" la ignora) |
+| `error_ttl` | 300 | Se l'ultimo aggiornamento ha avuto errori, la cache vale solo questi secondi |
+| `max_versions` | 10 | Versioni mostrate per pacchetto nella tendina |
+| `copy_dirs` | assets | Cartelle del pacchetto copiate nella root del sito |
+| `ssl_verify` | 1 | Verifica dei certificati HTTPS (vedi nota WAMP) |
+| `allow_upload` | 1 | Mostra il riquadro "Installa da file" |
+
+## Preparare un repository GitHub
+
+Struttura (la stessa degli extras Evo standard):
+
+```
+evo-extra.json                      ← facoltativo, metadati per lo store
+assets/snippets/evotoc/…            ← copiato nel sito
+install/assets/snippets/evotoc.tpl  ← letto dall'installer (docblock @name, @version, @properties…)
+```
+
+1. Aggiungi al repository il topic `evo-extra` (o quello impostato in `github_topic`): campo *Topics* nelle impostazioni *About* del repository.
+2. Pubblica una **release** con tag `v1.2` o `1.2`. Se alla release è allegato un `.zip` viene usato quello,
+   altrimenti lo ZIP generato da GitHub per il tag. Senza release vengono usati i tag.
+3. Facoltativo: `evo-extra.json` nella root del branch principale (esempio in `assets/modules/myextras/examples/`):
+
+```json
+{
+  "name": "evoTOC",
+  "type": "snippet",
+  "name_in_modx": "evoTOC",
+  "category": "Navigazione",
+  "description": "Indice dei contenuti automatico",
+  "author": "Nicola Lambathakis",
+  "image": "docs/thumb.png"
+}
+```
+
+| Campo | Significato |
+|---|---|
+| `type` | `snippet`, `plugin`, `module` → installazione veloce; `package` → installer con opzioni in una finestra (default se manca il manifest) |
+| `name_in_modx` | Nome dell'elemento nel manager, usato per riconoscere versione installata e aggiornamenti |
+| `element_type` | Per i `package`: tipo dell'elemento principale da controllare (`snippet`/`plugin`/`module`) |
+| `image` | URL assoluto o percorso nel repository |
+| `asset` | Nome (o pattern, es. `*-install.zip`) dell'asset da usare quando una release ne ha più di uno |
+| `version` | Versione da mostrare quando si usa il branch (repo senza release/tag) |
+| `hidden` | `true` per escludere il repository dallo store |
+
+La versione installata viene letta, come nello Store originale, dal `<strong>x.y</strong>` all'inizio della
+descrizione dell'elemento (l'installer lo scrive dal `@version` del `.tpl`). Il confronto usa `version_compare`
+(quindi 1.10 > 1.9).
+
+## Limite di richieste GitHub e token
+
+Senza token GitHub concede **60 richieste API all'ora** per indirizzo IP. Ogni aggiornamento del catalogo ne usa
+1 per l'elenco dei repository più 1–2 per repository (release, e tag se non ci sono release): con 20–30 repository
+il limite si esaurisce in uno o due aggiornamenti. I manifest `evo-extra.json` e i download degli ZIP pubblici non
+contano nel limite.
+
+Quando GitHub segnala il limite, il modulo smette subito di interrogare l'API, mostra il catalogo in cache e
+indica tra quanti minuti riproverà; fino ad allora anche "Aggiorna catalogo" usa la cache.
+
+Con un token il limite sale a **5000 richieste all'ora**. Per crearlo:
+
+1. GitHub → foto profilo → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
+2. Nome (es. "MyExtras"), scadenza a scelta, **Repository access: Public repositories (read-only)**. Non servono altri permessi.
+   Per i repository privati scegli invece *Only select repositories* e concedi **Contents: Read-only**.
+3. Copia il token (inizia con `github_pat_`) nel parametro `github_token` del modulo.
+
+
+## Catalogo JSON su un sito
+
+Esempio completo in `assets/modules/myextras/examples/packages.json`. Per ogni pacchetto: `id`, `title`,
+`type`, `name_in_modx`, `category`, `description`, `author`, `image`, `homepage` e `versions`
+(`version`, `date`, `file`, `sha256` facoltativo). Nei cataloghi remoti `file` può essere relativo all'URL del
+catalogo; nei cataloghi locali deve essere un URL assoluto. Se è indicato `sha256`, lo ZIP scaricato viene verificato.
+
+## Sicurezza (differenze dall'originale)
+
+- Il browser invia solo **id pacchetto e versione**: l'URL dello ZIP è ricavato sul server dal catalogo.
+  Lo Store originale scaricava qualsiasi URL passato in `?file=`.
+- Token anti-CSRF su installazione, upload e aggiornamento del catalogo.
+- Download con verifica SSL, controllo del codice HTTP e della firma ZIP (un 404 o una pagina d'errore non
+  vengono più installati), SHA-256 facoltativo.
+- Protezione "zip slip" (percorsi con `..` o assoluti rifiutati).
+- Nel sito vengono copiate solo le cartelle in `copy_dirs`: `.github/`, `docs/`, `src/`… restano fuori.
+- Il token GitHub viene inviato solo a `api.github.com` e `raw.githubusercontent.com`.
+- Ogni installazione viene registrata nel registro eventi del sistema.
+
+Resta vero che installare un extra significa eseguire codice PHP sul sito: includi solo sorgenti di cui ti fidi.
+Il token è salvato in chiaro nelle proprietà del modulo: usa un token *fine-grained* in sola lettura.
+
+## Nota WAMP / XAMPP
+
+Se compare un errore di certificato SSL, PHP non trova i certificati CA: scarica `cacert.pem`
+(https://curl.se/docs/caextract.html) e imposta in `php.ini` `curl.cainfo` e `openssl.cafile` con il suo percorso.
+Disattivare `ssl_verify` funziona ma è sconsigliato.
+
+## Struttura del codice
+
+```
+assets/modules/myextras/
+  core.php                       punto d'ingresso del modulo
+  classes/Store.php              controller (vista, api, install, install_file)
+  classes/Catalog.php            unione sorgenti, cache, stato installazione
+  classes/Http.php               client HTTP (cURL / stream)
+  classes/Installer.php          estrazione e copia dello ZIP
+  classes/sources/GithubSource.php
+  classes/sources/JsonSource.php
+  installer/                     installer originale (percorsi adattati, lingua del manager)
+  js/store.js, template/main.html, lang/
+```
+
+L'installer (`installer/`) è quello del modulo originale del ramo 1.4.x, con le correzioni PHP 8 già presenti,
+i percorsi adattati e la lingua del manager al posto del russo fisso nell'installazione veloce.
