@@ -31,6 +31,7 @@ Convive con lo Store originale (Extras): usa la cartella `assets/modules/myextra
 | `copy_dirs` | assets | Cartelle del pacchetto copiate nella root del sito |
 | `ssl_verify` | 1 | Verifica dei certificati HTTPS (vedi nota WAMP) |
 | `allow_upload` | 1 | Mostra il riquadro "Installa da file" |
+| `sort_default` | name | Ordine iniziale dell'elenco: `name` (nome) o `date` (data dell'ultima release, più recenti prima). La scelta fatta con il selettore viene ricordata nel browser |
 
 ## Preparare un repository GitHub
 
@@ -90,6 +91,10 @@ Con un token il limite sale a **5000 richieste all'ora**. Per crearlo:
    Per i repository privati scegli invece *Only select repositories* e concedi **Contents: Read-only**.
 3. Copia il token (inizia con `github_pat_`) nel parametro `github_token` del modulo.
 
+
+Nell'ordine per data conta la data dell'ultima versione: per GitHub la data di pubblicazione della release
+(i tag senza release non hanno data e finiscono in fondo), per i cataloghi JSON il campo `date`, da scrivere
+nel formato `AAAA-MM-GG`.
 
 ## Catalogo JSON su un sito
 

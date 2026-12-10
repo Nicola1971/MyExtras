@@ -77,6 +77,12 @@
 				  </span>
                             <input id="store_search" class="form-control" placeholder="[+search+]" type="text" name="store_search" value="">
                             <span class="input-group-btn">
+                    <select id="store_sort" class="form-control" title="[+sort+]" style="width:auto;height:100%">
+                        <option value="name">[+sort_name+]</option>
+                        <option value="date">[+sort_date+]</option>
+                    </select>
+                  </span>
+                            <span class="input-group-btn">
                     <button id="list-btn" type="button" class="btn btn-secondary bt-active"><i class="fa fa-list" aria-hidden="true"></i></button>
                   </span>
                             <span class="input-group-btn">
@@ -110,6 +116,7 @@
 <div class="clearz"></div>
 <div id="store_config" style="display:none"
      data-token="[+token+]"
+     data-sort="[+sort_default+]"
      data-lang="[+lang_json+]"></div>
 <div style="display:none" class="tpl">
     <div id="tpl_category">

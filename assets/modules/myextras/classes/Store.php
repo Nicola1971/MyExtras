@@ -58,6 +58,7 @@ class MyExtras
             'copy_dirs'        => $copy ? $copy : array('assets'),
             'ssl_verify'       => $bool('ssl_verify', true),
             'allow_upload'     => $bool('allow_upload', true),
+            'sort_default'     => (isset($p['sort_default']) && $p['sort_default'] === 'date') ? 'date' : 'name',
         );
     }
 
@@ -93,6 +94,7 @@ class MyExtras
             'token'          => $this->token(),
             'lang_json'      => htmlspecialchars(json_encode($this->jsLang()), ENT_QUOTES, 'UTF-8'),
             'body_class_name'=> (isset($this->modx->config['manager_theme_mode']) && $this->modx->config['manager_theme_mode'] == 4) ? 'darkness' : '',
+            'sort_default'   => $this->cfg['sort_default'],
             'upload_style'   => $this->cfg['allow_upload'] ? '' : 'display:none',
             'sources_info'   => $this->sourcesInfo(),
             'onManagerMainFrameHeaderHTMLBlock' => is_array($evt) ? implode("\n", $evt) : '',

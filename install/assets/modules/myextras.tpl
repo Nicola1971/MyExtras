@@ -5,8 +5,8 @@
  * Extras manager for GitHub repositories and JSON catalogs (fork of the Extras module)
  *
  * @category    module
- * @version     1.1.3
- * @internal    @properties &store_name=Module title;string;MyExtras &github_users=GitHub users/organizations (comma separated);string;Nicola1971 &github_topic=Required GitHub topic (empty = repos with evo-extra.json);string;evo-extra &github_repos=Extra repositories (owner/repo, comma separated);string; &github_token=GitHub token (optional, read-only);string; &include_branches=Offer the default branch when there are no releases/tags;list;0,1;0 &json_sources=JSON catalogs (URL or path from site root, comma separated);string; &cache_ttl=Catalog cache lifetime (seconds);string;3600 &error_ttl=Cache lifetime after errors (seconds);string;300 &max_versions=Versions shown per package;string;10 &copy_dirs=Package folders copied to the site;string;assets &ssl_verify=Verify SSL certificates;list;1,0;1 &allow_upload=Allow install from ZIP file;list;1,0;1
+ * @version     1.2.0
+ * @internal    @properties &store_name=Module title;string;MyExtras &github_users=GitHub users/organizations (comma separated);string;Nicola1971 &github_topic=Required GitHub topic (empty = repos with evo-extra.json);string;evo-extra &github_repos=Extra repositories (owner/repo, comma separated);string; &github_token=GitHub token (optional, read-only);string; &include_branches=Offer the default branch when there are no releases/tags;list;0,1;0 &json_sources=JSON catalogs (URL or path from site root, comma separated);string; &cache_ttl=Catalog cache lifetime (seconds);string;3600 &error_ttl=Cache lifetime after errors (seconds);string;300 &max_versions=Versions shown per package;string;10 &copy_dirs=Package folders copied to the site;string;assets &ssl_verify=Verify SSL certificates;list;1,0;1 &allow_upload=Allow install from ZIP file;list;1,0;1 &sort_default=Default sort order;list;name,date;name
  * @internal    @guid myextras7b3e2f91c0d84a5e
  * @internal    @shareparams 0
  * @internal    @dependencies requires files located at /assets/modules/myextras/

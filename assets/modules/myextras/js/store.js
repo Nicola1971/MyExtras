@@ -9,6 +9,7 @@ var MyX = {
     items: [],
     categories: [],
     current: 'all',
+    sort: 'name',
 
     base: function () {
         var m = location.search.match(/[?&]id=(\d+)/);
@@ -33,6 +34,16 @@ var MyX = {
         var cfg = $('#store_config');
         MyX.token = cfg.attr('data-token');
         try { MyX.L = $.parseJSON(cfg.attr('data-lang')); } catch (e) { MyX.L = {}; }
+        MyX.sort = cfg.attr('data-sort') === 'date' ? 'date' : 'name';
+        try {
+            var saved = localStorage.getItem('myextras_sort');
+            if (saved === 'name' || saved === 'date') { MyX.sort = saved; }
+        } catch (e) {}
+        $('#store_sort').val(MyX.sort).on('change', function () {
+            MyX.sort = $(this).val() === 'date' ? 'date' : 'name';
+            try { localStorage.setItem('myextras_sort', MyX.sort); } catch (e) {}
+            MyX.renderList();
+        });
 
         $('.category_list').on('click', 'a', function () {
             MyX.current = $(this).attr('data-id');
@@ -109,9 +120,26 @@ var MyX = {
         return MyX.L['type_' + t] || t;
     },
 
+    /** Nome (A→Z) oppure data dell'ultima release (più recenti prima; senza data in fondo, per nome). */
+    sorted: function () {
+        var byName = function (a, b) {
+            var x = String(a.title).toLowerCase(), y = String(b.title).toLowerCase();
+            return x < y ? -1 : (x > y ? 1 : 0);
+        };
+        var list = MyX.items.slice();
+        if (MyX.sort !== 'date') { return list.sort(byName); }
+        return list.sort(function (a, b) {
+            var da = a.date || '', db = b.date || '';
+            if (da === db) { return byName(a, b); }
+            if (!da) { return 1; }
+            if (!db) { return -1; }
+            return da < db ? 1 : -1;
+        });
+    },
+
     renderList: function () {
         var tpl = $('#tpl_list').html(), html = '', cur = MyX.current;
-        $.each(MyX.items, function (i, it) {
+        $.each(MyX.sorted(), function (i, it) {
             if (cur !== 'all' && !(cur === 'updates' && it.cls === 'pack_update') && it.cat !== cur) { return; }
             var opts = $.map(it.versions, function (v) {
                 return '<option value="' + MyX.esc(v.version) + '">' + MyX.esc(v.label) + '</option>';
