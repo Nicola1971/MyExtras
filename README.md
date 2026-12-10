@@ -124,6 +124,13 @@ Se compare un errore di certificato SSL, PHP non trova i certificati CA: scarica
 (https://curl.se/docs/caextract.html) e imposta in `php.ini` `curl.cainfo` e `openssl.cafile` con il suo percorso.
 Disattivare `ssl_verify` funziona ma è sconsigliato.
 
+## Evolution 3.x (sperimentale)
+
+Il modulo invia il token CSRF del manager di Evo 3 (`_token`) con ogni richiesta, quindi si carica e installa
+gli extras "classici" (snippet, plugin, moduli, chunk, template e TV con la struttura `install/assets/…`).
+L'installer usato è quello della 1.4, con query SQL dirette attraverso l'API legacy `$modx->db`, che Evo 3
+mantiene; i pacchetti specifici di Evo 3 (Composer, `core/custom/packages`) non sono gestiti.
+
 ## Struttura del codice
 
 ```

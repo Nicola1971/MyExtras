@@ -92,6 +92,7 @@ class MyExtras
             'store_name'     => $this->cfg['store_name'] !== '' ? htmlspecialchars($this->cfg['store_name'], ENT_QUOTES, 'UTF-8') : $L['store_name'],
             'v'              => MYX_VERSION,
             'token'          => $this->token(),
+            'evo_token'      => htmlspecialchars($this->evoCsrfToken(), ENT_QUOTES, 'UTF-8'),
             'lang_json'      => htmlspecialchars(json_encode($this->jsLang()), ENT_QUOTES, 'UTF-8'),
             'body_class_name'=> (isset($this->modx->config['manager_theme_mode']) && $this->modx->config['manager_theme_mode'] == 4) ? 'darkness' : '',
             'sort_default'   => $this->cfg['sort_default'],
@@ -224,6 +225,22 @@ class MyExtras
             $_SESSION['myextras_token'] = bin2hex(random_bytes(16));
         }
         return $_SESSION['myextras_token'];
+    }
+
+    /**
+     * Evolution 3.x: il manager (Laravel) rifiuta i POST senza "_token" = $_SESSION['_token'].
+     * Sulla 1.4 csrf_token() non esiste e la stringa resta vuota.
+     */
+    private function evoCsrfToken()
+    {
+        if (!function_exists('csrf_token')) {
+            return '';
+        }
+        try {
+            return (string)csrf_token();
+        } catch (Exception $e) {
+            return '';
+        }
     }
 
     private function checkToken()

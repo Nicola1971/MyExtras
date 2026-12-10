@@ -5,6 +5,7 @@
  */
 var MyX = {
     token: '',
+    evoToken: '',   // Evolution 3.x: token CSRF del manager (vuoto sulla 1.4)
     L: {},
     items: [],
     categories: [],
@@ -13,7 +14,8 @@ var MyX = {
 
     base: function () {
         var m = location.search.match(/[?&]id=(\d+)/);
-        return location.pathname + '?a=112&id=' + (m ? m[1] : '');
+        return location.pathname + '?a=112&id=' + (m ? m[1] : '')
+            + (MyX.evoToken ? '&_token=' + encodeURIComponent(MyX.evoToken) : '');
     },
 
     esc: function (s) {
@@ -33,6 +35,7 @@ var MyX = {
     init: function () {
         var cfg = $('#store_config');
         MyX.token = cfg.attr('data-token');
+        MyX.evoToken = cfg.attr('data-evo-token') || '';
         try { MyX.L = $.parseJSON(cfg.attr('data-lang')); } catch (e) { MyX.L = {}; }
         MyX.sort = cfg.attr('data-sort') === 'date' ? 'date' : 'name';
         try {
