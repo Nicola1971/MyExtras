@@ -22,6 +22,7 @@ Convive con lo Store originale (Extras): usa la cartella `assets/modules/myextra
 | `github_users` | Nicola1971 | Utenti o organizzazioni GitHub, separati da virgola |
 | `github_topic` | evo-extra | Topic richiesto sui repository. **Vuoto** = tutti i repository che hanno un `evo-extra.json` (più lento: legge il manifest di ogni repo) |
 | `github_repos` | | Repository aggiuntivi `owner/repo` (inclusi senza filtro topic; con token anche privati) |
+| `show_private` | 0 | Mostra anche i tuoi repository **privati** con il topic richiesto (serve `github_token`; vedi sotto) |
 | `github_token` | | Token GitHub in sola lettura (facoltativo). Alza il limite API da 60 a 5000 richieste/ora e permette i repo privati |
 | `include_branches` | 0 | Se un repo non ha release né tag, offre lo ZIP del branch principale come versione `dev-main` |
 | `json_sources` | | Cataloghi JSON: URL (`https://…/packages.json`) o percorso dalla root del sito (`assets/files/packages.json`) |
@@ -90,6 +91,21 @@ Con un token il limite sale a **5000 richieste all'ora**. Per crearlo:
 2. Nome (es. "MyExtras"), scadenza a scelta, **Repository access: Public repositories (read-only)**. Non servono altri permessi.
    Per i repository privati scegli invece *Only select repositories* e concedi **Contents: Read-only**.
 3. Copia il token (inizia con `github_pat_`) nel parametro `github_token` del modulo.
+
+### Repository privati
+
+Il token deve poter leggere i repository privati: in **Repository access** scegli *Only select repositories*
+(consigliato: solo quelli da mostrare nello store) o *All repositories*, e in **Repository permissions**
+imposta **Contents: Read-only**. Un token creato con *Public repositories (read-only)* non vede i privati
+e GitHub risponde 404 come se non esistessero.
+
+Poi puoi:
+- attivare `show_private`: MyExtras aggiunge i tuoi repository privati che hanno il topic richiesto
+  (se `github_users` è impostato, solo quelli di quegli account);
+- oppure elencarli uno per uno in `github_repos` (`owner/repo`), senza bisogno del topic.
+
+Il token è salvato in chiaro nella configurazione del modulo (database): limita l'accesso ai soli repository
+necessari e usa token diversi per siti diversi, così puoi revocarne uno senza toccare gli altri.
 
 
 Nell'ordine per data conta la data dell'ultima versione: per GitHub la data di pubblicazione della release

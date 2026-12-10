@@ -24,8 +24,11 @@ class MyExtrasGithubSource
     private $includeBranches;
     private $maxVersions;
 
-    public function __construct(MyExtrasHttp $http, array $users, array $repos, $topic, $includeBranches, $maxVersions = 10)
+    private $includePrivate;
+
+    public function __construct(MyExtrasHttp $http, array $users, array $repos, $topic, $includeBranches, $maxVersions = 10, $includePrivate = false)
     {
+        $this->includePrivate = (bool)$includePrivate;
         $this->http = $http;
         $this->users = $users;
         $this->repos = $repos;
@@ -65,6 +68,37 @@ class MyExtrasGithubSource
             }
         }
 
+        // Repository privati dell'account del token (show_private)
+        if ($this->includePrivate) {
+            if (!$this->http->hasToken()) {
+                $errors[] = MyExtrasLang::t('err_private_no_token');
+            } else {
+                $own = $this->listOwnPrivateRepos();
+                if ($own === null) {
+                    $errors[] = 'GitHub (private): ' . $this->http->describeError();
+                } else {
+                    $anyOk = true;
+                    $owners = array_map('strtolower', $this->users);
+                    foreach ($own as $r) {
+                        if (empty($r['private']) || !empty($r['archived']) || !empty($r['disabled'])) {
+                            continue;
+                        }
+                        // con github_users impostato, solo i privati di quegli account
+                        if ($owners && !in_array(strtolower($r['owner']['login']), $owners, true)) {
+                            continue;
+                        }
+                        if ($this->topic !== '') {
+                            $topics = isset($r['topics']) ? array_map('strtolower', (array)$r['topics']) : array();
+                            if (!in_array($this->topic, $topics, true)) {
+                                continue;
+                            }
+                        }
+                        $repoInfos[strtolower($r['full_name'])] = array('info' => $r, 'needManifest' => $this->topic === '');
+                    }
+                }
+            }
+        }
+
         foreach ($this->repos as $full) {
             $key = strtolower($full);
             if (isset($repoInfos[$key])) {
@@ -73,7 +107,9 @@ class MyExtrasGithubSource
             }
             $r = $this->http->getJson(self::$api . '/repos/' . $this->path($full));
             if ($r === null) {
-                $errors[] = 'GitHub (' . $full . '): ' . $this->http->describeError();
+                $errors[] = 'GitHub (' . $full . '): ' . ($this->http->lastCode == 404
+                    ? MyExtrasLang::t($this->http->hasToken() ? 'err_repo_not_found_token' : 'err_repo_not_found')
+                    : $this->http->describeError());
                 $id = self::makeId($full);
                 if (isset($previous[$id])) {
                     $repoInfos[$key] = array('stale' => $previous[$id]);
@@ -126,6 +162,24 @@ class MyExtrasGithubSource
         $all = array();
         for ($page = 1; $page <= 5; $page++) {
             $url = self::$api . '/users/' . rawurlencode($user) . '/repos?per_page=100&type=owner&sort=pushed&page=' . $page;
+            $list = $this->http->getJson($url);
+            if ($list === null) {
+                return $page === 1 ? null : $all;
+            }
+            $all = array_merge($all, $list);
+            if (count($list) < 100) {
+                break;
+            }
+        }
+        return $all;
+    }
+
+    /** Repository privati accessibili con il token (solo quelli di cui l'utente del token è proprietario). */
+    private function listOwnPrivateRepos()
+    {
+        $all = array();
+        for ($page = 1; $page <= 5; $page++) {
+            $url = self::$api . '/user/repos?per_page=100&visibility=private&affiliation=owner&sort=pushed&page=' . $page;
             $list = $this->http->getJson($url);
             if ($list === null) {
                 return $page === 1 ? null : $all;

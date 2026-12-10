@@ -51,6 +51,7 @@ class MyExtras
             'github_topic'     => isset($p['github_topic']) ? trim((string)$p['github_topic']) : 'evo-extra',
             'github_token'     => isset($p['github_token']) ? trim((string)$p['github_token']) : '',
             'include_branches' => $bool('include_branches', false),
+            'show_private'     => $bool('show_private', false),
             'json_sources'     => $list('json_sources'),
             'cache_ttl'        => $int('cache_ttl', 3600),
             'error_ttl'        => max(60, $int('error_ttl', 300)),
@@ -256,6 +257,9 @@ class MyExtras
         foreach ($c['github_users'] as $u) {
             $rows[] = 'GitHub: <a href="https://github.com/' . rawurlencode($u) . '" target="_blank" rel="noopener">' . htmlspecialchars($u) . '</a>'
                 . ($c['github_topic'] !== '' ? ' <small>(topic: ' . htmlspecialchars($c['github_topic']) . ')</small>' : '');
+        }
+        if ($c['show_private']) {
+            $rows[] = 'GitHub: <em>' . htmlspecialchars($this->lang['private_repos']) . '</em>';
         }
         foreach ($c['github_repos'] as $r) {
             $rows[] = 'GitHub: <a href="https://github.com/' . htmlspecialchars($r) . '" target="_blank" rel="noopener">' . htmlspecialchars($r) . '</a>';

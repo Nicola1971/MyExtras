@@ -133,10 +133,10 @@ class MyExtrasHttp
     {
         $h = array('Accept: ' . $accept);
         $host = strtolower((string)parse_url($url, PHP_URL_HOST));
-        if ($this->token !== '' && in_array($host, array('api.github.com', 'raw.githubusercontent.com'), true)) {
+        if ($this->token !== '' && in_array($host, array_merge(self::$apiHosts, array('raw.githubusercontent.com')), true)) {
             $h[] = 'Authorization: Bearer ' . $this->token;
         }
-        if ($host === 'api.github.com') {
+        if (in_array($host, self::$apiHosts, true)) {
             $h[] = 'X-GitHub-Api-Version: 2022-11-28';
         }
         return $h;

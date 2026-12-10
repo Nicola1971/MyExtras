@@ -47,6 +47,10 @@ $_Lang['error_upload'] = 'Upload failed';
 $_Lang['error_upload_disabled'] = 'Installing from file is disabled.';
 
 // server-side messages
+$_Lang['private_repos'] = 'your private repositories';
+$_Lang['err_private_no_token'] = 'show_private is enabled but no github_token is set: private repositories cannot be read.';
+$_Lang['err_repo_not_found'] = 'repository not found (HTTP 404). If it is private, set a github_token that has access to it.';
+$_Lang['err_repo_not_found_token'] = 'repository not found or not accessible with the token (HTTP 404). If it is private, the token needs access to it (Repository access) and the "Contents: Read-only" permission.';
 $_Lang['err_invalid_json'] = 'Invalid JSON from %s';
 $_Lang['err_write'] = 'Cannot write %s';
 $_Lang['err_not_zip'] = 'The downloaded file is not a valid ZIP (%s)';

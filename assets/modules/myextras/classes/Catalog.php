@@ -22,7 +22,7 @@ class MyExtrasCatalog
         $c = $this->cfg;
         return md5(json_encode(array(
             $c['github_users'], $c['github_repos'], $c['github_topic'], $c['include_branches'],
-            $c['json_sources'], $c['max_versions'], $this->http->hasToken(),
+            $c['json_sources'], $c['max_versions'], $this->http->hasToken(), !empty($c['show_private']),
         )));
     }
 
@@ -72,14 +72,15 @@ class MyExtrasCatalog
         $packages = array();
         $sources = array();
 
-        if (!empty($this->cfg['github_users']) || !empty($this->cfg['github_repos'])) {
+        if (!empty($this->cfg['github_users']) || !empty($this->cfg['github_repos']) || !empty($this->cfg['show_private'])) {
             $sources[] = new MyExtrasGithubSource(
                 $this->http,
                 $this->cfg['github_users'],
                 $this->cfg['github_repos'],
                 $this->cfg['github_topic'],
                 $this->cfg['include_branches'],
-                $this->cfg['max_versions']
+                $this->cfg['max_versions'],
+                !empty($this->cfg['show_private'])
             );
         }
         foreach ($this->cfg['json_sources'] as $i => $loc) {
