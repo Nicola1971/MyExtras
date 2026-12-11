@@ -295,7 +295,7 @@ class MyExtrasCatalog
             'categories' => array_merge($categories, array_values($cats)),
             'items'      => $items,
             'errors'     => array_map(array('MyExtrasLang', 'render'), $data['errors']),
-            'updated'    => date('d/m/Y H:i', (int)$data['updated']),
+            'updated'    => (int)$data['updated'], // timestamp: formattato da MyExtras::formatDate()
             'cached'     => !empty($data['cached']),
         );
     }

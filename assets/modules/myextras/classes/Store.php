@@ -141,6 +141,11 @@ class MyExtras
         }
         $out = $this->catalog->toClient($data, $this->installedVersions(), $this->lang);
         $out['stale'] = !empty($data['stale']);
+        // date mostrate nel formato del manager (Configurazione → "Formato data"); 'date' resta AAAA-MM-GG per l'ordinamento
+        foreach ($out['items'] as $i => $it) {
+            $out['items'][$i]['date_display'] = $this->formatDate($it['date']);
+        }
+        $out['updated'] = $this->formatDate((int)$out['updated'], true);
         $this->json($out);
     }
 
@@ -242,6 +247,29 @@ class MyExtras
             }
         }
         return $out;
+    }
+
+    /**
+     * Data nel formato scelto in Evo ("Formato data": dd-mm-YYYY, mm/dd/YYYY, YYYY/mm/dd), con toDateFormat()
+     * di Evo 1.4 e 3.x. $value: 'AAAA-MM-GG' oppure timestamp. Valori vuoti o non validi → ''.
+     */
+    private function formatDate($value, $withTime = false)
+    {
+        if (is_int($value)) {
+            $ts = $value;
+        } else {
+            $value = (string)$value;
+            // mezzogiorno: un eventuale scostamento orario del server non cambia il giorno
+            $ts = preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) ? strtotime($value . ' 12:00:00') : false;
+        }
+        if (!$ts) {
+            return '';
+        }
+        if (method_exists($this->modx, 'toDateFormat')) {
+            $s = (string)$this->modx->toDateFormat($ts, $withTime ? '' : 'dateOnly');
+            return $withTime ? preg_replace('/:\d{2}$/', '', $s) : $s; // senza secondi
+        }
+        return date($withTime ? 'd-m-Y H:i' : 'd-m-Y', $ts);
     }
 
     private function token()

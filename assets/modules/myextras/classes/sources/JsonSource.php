@@ -80,10 +80,13 @@ class MyExtrasJsonSource
                     }
                     $file = $this->resolve($this->location, $file);
                 }
+                if (!MyExtrasGithubSource::usableUrl($file)) {
+                    continue; // es. "https://" o "" da un campo vuoto
+                }
                 $versions[] = array(
                     'version' => (string)$v['version'],
                     'label'   => isset($v['label']) ? (string)$v['label'] : (string)$v['version'],
-                    'date'    => isset($v['date']) ? (string)$v['date'] : '',
+                    'date'    => MyExtrasGithubSource::normalizeDate(isset($v['date']) ? $v['date'] : ''),
                     'file'    => $file,
                     'accept'  => '',
                     'sha256'  => isset($v['sha256']) ? strtolower((string)$v['sha256']) : '',
@@ -92,21 +95,25 @@ class MyExtrasJsonSource
             if (empty($versions)) {
                 continue;
             }
+            $typeLabel = '';
+            $type = MyExtrasGithubSource::normalizeType(isset($p['type']) ? $p['type'] : '', $typeLabel);
+            $image = isset($p['image']) ? trim((string)$p['image']) : '';
+            $homepage = isset($p['homepage']) ? trim((string)$p['homepage']) : '';
             $out[] = array(
                 'id'           => 'web' . $this->index . '-' . trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($p['id'])), '-'),
                 'source'       => 'json:' . $this->location,
                 'title'        => isset($p['title']) ? (string)$p['title'] : (string)$p['id'],
                 'description'  => isset($p['description']) ? (string)$p['description'] : '',
-                'type'         => !empty($p['type']) ? strtolower((string)$p['type']) : 'other',
+                'type'         => $type,
                 'name_in_evo'  => MyExtrasGithubSource::nameInEvo($p, isset($p['title']) ? (string)$p['title'] : ''),
-                'element_type' => isset($p['element_type']) ? strtolower((string)$p['element_type']) : '',
-                'category'     => isset($p['category']) ? (string)$p['category'] : '',
+                'element_type' => (isset($p['element_type']) && ($et = MyExtrasGithubSource::normalizeType($p['element_type'])) !== 'other') ? $et : '',
+                'category'     => !empty($p['category']) ? (string)$p['category'] : $typeLabel,
                 'author'       => isset($p['author']) ? (string)$p['author'] : '',
-                'homepage'     => isset($p['homepage']) ? (string)$p['homepage'] : '',
-                'image'        => isset($p['image']) ? (string)$p['image'] : '',
+                'homepage'     => MyExtrasGithubSource::usableUrl($homepage) ? $homepage : '',
+                'image'        => MyExtrasGithubSource::usableUrl($image) ? $image : '',
                 'downloads'    => isset($p['downloads']) ? $p['downloads'] : '',
                 'key'          => (string)$p['id'],
-                'favorite'     => !empty($p['favorite']),
+                'favorite'     => isset($p['favorite']) && MyExtrasGithubSource::toBool($p['favorite']),
                 'versions'     => $versions,
             );
         }

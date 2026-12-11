@@ -65,8 +65,10 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
 | Default sort order | name | Initial order of the list: `name` or `date` (date of the latest release, newest first). The choice made with the selector is remembered by the browser |
 
 When sorting by date, the date of the latest version counts: for GitHub the publication date of the release
-(tags without a release have no date and go to the bottom), for JSON catalogs the `date` field, written as
-`YYYY-MM-DD`.
+(tags without a release have no date and go to the bottom), for JSON catalogs the `date` field. `YYYY-MM-DD` is
+recommended, but `DD-MM-YYYY`, `DD/MM/YYYY`, `DD.MM.YYYY` (day before month, as in Evo date TVs), `YYYY/MM/DD`, with
+or without time, Unix timestamps and English dates ("11 Dec 2026") are converted too; unrecognized dates count as
+missing. In the module, dates are shown in the format chosen in the Evo system configuration ("Date format").
 
 ## Preparing a GitHub repository
 
@@ -101,13 +103,13 @@ install/assets/modules/myextras.tpl   ← read by the installer (docblock @name,
 | Field | Meaning |
 |---|---|
 | `name` | Name shown in the store. If missing: the repository name |
-| `type` | Installation type: `snippet`, `plugin`, `module` → fast installation; `package` (package with several element types) → installer with options in a window. If missing, the extra is listed as **Other** and also uses the installer with options |
+| `type` | Installation type: `snippet`, `plugin`, `module` → fast installation; `package` (package with several element types) → installer with options in a window. If missing, the extra is listed as **Other** and also uses the installer with options. Case and plural are ignored (`Plugins` = `plugin`); any other value (e.g. `Widgets`) makes the extra **Other** and, if it has no `category`, is used as its category |
 | `name_in_evo` | Exact name of the element in the manager, used to detect whether the extra is installed, which version, and whether there is an update. If missing: `name`. `name_in_modx`, the name used by the original Store, is accepted too |
 | `category` | Usage category, free text: the group the extra appears in, in the categories column. For example the Extras categories: *Widgets*, *Resources*, *Users*, *Commerce*, *Gallery*, *Manager*, *Core*… If missing, the extra is grouped by type (Snippets, Plugins, Modules, Packages, Other) |
 | `description` | Short description. If missing: the repository description on GitHub |
 | `author` | Author. If missing: the repository owner |
 | `image` | Optional thumbnail: absolute URL or path in the repository (see *Extra image*). Without an image the card shows the owner's GitHub avatar |
-| `favorite` | `true` to mark the extra as a favorite on every site that uses the repository |
+| `favorite` | `true` to mark the extra as a favorite on every site that uses the repository. `false`, `"false"`, `"no"`, `"off"`, `"0"` and `""` mean no |
 | `hidden` | `true` to exclude the repository from the store |
 | `asset` | Name (or pattern, e.g. `*-install.zip`) of the asset to use when a release has more than one |
 | `version` | Version shown when the default branch is used (repository without releases or tags) |
@@ -196,9 +198,11 @@ package:
 | `title` | Name shown in the store. If missing: `id` |
 | `type`, `name_in_evo`, `element_type`, `category`, `description`, `author`, `image`, `favorite` | As in the `evo-extra.json` manifest (see above). Here `image` must be an absolute URL |
 | `homepage` | Link shown in the extra's details (repository or project page) |
-| `versions` | **Required.** List of versions, newest first: `version` (required), `file` (required, URL of the ZIP), `date` (`YYYY-MM-DD`, used when sorting by date), `sha256` (optional: if set, the downloaded ZIP is verified) |
+| `versions` | **Required.** List of versions, newest first: `version` (required), `file` (required, URL of the ZIP), `date` (used when sorting by date; formats: see *Configuration*), `sha256` (optional: if set, the downloaded ZIP is verified) |
 
-In remote catalogs `file` can be relative to the catalog URL; in local catalogs it must be an absolute URL.
+In remote catalogs `file` can be relative to the catalog URL; in local catalogs it must be an absolute URL. Versions whose `file`
+has no domain or no path (e.g. `""` or `"https://"`, typical of an empty field) are ignored, and so are `image` and
+`homepage` values without a path (e.g. just the site address): the card then shows no image / no link.
 
 ## Security (differences from the original)
 

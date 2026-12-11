@@ -229,7 +229,7 @@ class MyExtrasGithubSource
         if ($needManifest && empty($manifest)) {
             return false; // senza topic, sono considerati extra solo i repo con evo-extra.json
         }
-        if (isset($manifest['hidden']) && $manifest['hidden']) {
+        if (isset($manifest['hidden']) && self::toBool($manifest['hidden'])) {
             return false;
         }
 
@@ -314,10 +314,15 @@ class MyExtrasGithubSource
         }
         $versions = array_slice($versions, 0, $this->maxVersions);
 
-        $image = isset($manifest['image']) ? (string)$manifest['image'] : '';
+        $image = isset($manifest['image']) ? trim((string)$manifest['image']) : '';
         if ($image !== '' && !preg_match('#^https?://#i', $image)) {
             $image = self::$raw . '/' . $this->path($full) . '/' . rawurlencode($branch) . '/' . ltrim($image, '/');
         }
+        if ($image !== '' && !self::usableUrl($image)) {
+            $image = '';
+        }
+        $typeLabel = '';
+        $type = self::normalizeType(isset($manifest['type']) ? $manifest['type'] : '', $typeLabel);
         if ($image === '' && isset($r['owner']['avatar_url'])) {
             $image = $r['owner']['avatar_url'];
         }
@@ -327,17 +332,17 @@ class MyExtrasGithubSource
             'source'       => 'github:' . $full,
             'title'        => isset($manifest['name']) ? (string)$manifest['name'] : $r['name'],
             'description'  => isset($manifest['description']) ? (string)$manifest['description'] : (string)$r['description'],
-            'type'         => !empty($manifest['type']) ? strtolower((string)$manifest['type']) : 'other',
+            'type'         => $type,
             'name_in_evo'  => self::nameInEvo($manifest, isset($manifest['name']) ? (string)$manifest['name'] : $r['name']),
-            'element_type' => isset($manifest['element_type']) ? strtolower((string)$manifest['element_type']) : '',
-            'category'     => isset($manifest['category']) ? (string)$manifest['category'] : '',
+            'element_type' => (isset($manifest['element_type']) && ($et = self::normalizeType($manifest['element_type'])) !== 'other') ? $et : '',
+            'category'     => !empty($manifest['category']) ? (string)$manifest['category'] : $typeLabel,
             'author'       => isset($manifest['author']) ? (string)$manifest['author'] : $r['owner']['login'],
             'homepage'     => $r['html_url'],
             'image'        => $image,
             'downloads'    => $downloads ?: '',
             'stars'        => (int)$r['stargazers_count'],
             'key'          => $full,
-            'favorite'     => !empty($manifest['favorite'])
+            'favorite'     => (isset($manifest['favorite']) && self::toBool($manifest['favorite']))
                 || ($this->favoriteTopic !== '' && in_array($this->favoriteTopic, array_map('strtolower', isset($r['topics']) ? (array)$r['topics'] : array()), true)),
             'versions'     => $versions,
         );
@@ -363,6 +368,84 @@ class MyExtrasGithubSource
             return (string)$m['name_in_modx'];
         }
         return (string)$default;
+    }
+
+    /**
+     * Tipo dal manifest o dal catalogo: accetta maiuscole e plurali ("Plugins" → plugin).
+     * Valori che non sono un tipo (es. "Widgets", "MultiTVs") → 'other'; il valore originale
+     * viene restituito in $label perché possa fare da categoria se l'extra non ne ha una.
+     */
+    public static function normalizeType($raw, &$label = null)
+    {
+        $label = trim((string)$raw);
+        $t = strtolower($label);
+        $map = array(
+            'snippet' => 'snippet', 'snippets' => 'snippet', 'plugin' => 'plugin', 'plugins' => 'plugin',
+            'module' => 'module', 'modules' => 'module', 'package' => 'package', 'packages' => 'package',
+            'other' => 'other', '' => 'other',
+        );
+        if (isset($map[$t])) {
+            $label = '';
+            return $map[$t];
+        }
+        return 'other';
+    }
+
+    /** URL utilizzabile: http(s), con dominio e con un percorso (scarta "https://" o "https://sito.it/"). */
+    public static function usableUrl($url)
+    {
+        $url = trim((string)$url);
+        if (!preg_match('#^https?://#i', $url)) {
+            return false;
+        }
+        $host = parse_url($url, PHP_URL_HOST);
+        $path = (string)parse_url($url, PHP_URL_PATH);
+        return !empty($host) && trim($path, '/') !== '';
+    }
+
+    /**
+     * Data → AAAA-MM-GG, così l'ordinamento per data (confronto tra stringhe) è corretto.
+     * Accetta AAAA-MM-GG e AAAA/MM/GG, GG-MM-AAAA, GG/MM/AAAA e GG.MM.AAAA (giorno prima del mese, come in
+     * Europa e nei TV data di Evo), con o senza ora, timestamp Unix e date in inglese ("11 Dec 2026").
+     * Valori non riconosciuti → '' (l'extra va in fondo nell'ordinamento per data).
+     */
+    public static function normalizeDate($raw)
+    {
+        $s = trim((string)$raw);
+        if ($s === '') {
+            return '';
+        }
+        $ok = function ($y, $m, $d) {
+            return checkdate((int)$m, (int)$d, (int)$y) ? sprintf('%04d-%02d-%02d', $y, $m, $d) : '';
+        };
+        if (preg_match('#^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:$|[ T])#', $s, $m)) {
+            return $ok($m[1], $m[2], $m[3]);
+        }
+        if (preg_match('#^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?:$|[ T])#', $s, $m)) {
+            return $ok($m[3], $m[2], $m[1]);
+        }
+        if (preg_match('#^\d{9,11}$#', $s)) {
+            return date('Y-m-d', (int)$s);
+        }
+        if (preg_match('#[a-z]#i', $s) && ($ts = strtotime($s)) !== false) {
+            return date('Y-m-d', $ts);
+        }
+        return '';
+    }
+
+    /**
+     * Valore sì/no da manifest o catalogo: false per false, null, 0, "", "0", "false", "no", "off", "n"
+     * (maiuscole ignorate); true per qualsiasi altro valore (true, 1, "1", "true", "yes", "si", il valore di un TV checkbox…).
+     */
+    public static function toBool($v)
+    {
+        if (is_bool($v)) {
+            return $v;
+        }
+        if ($v === null || is_array($v)) {
+            return !empty($v);
+        }
+        return !in_array(strtolower(trim((string)$v)), array('', '0', 'false', 'no', 'off', 'n'), true);
     }
 
     public static function cleanVersion($v)

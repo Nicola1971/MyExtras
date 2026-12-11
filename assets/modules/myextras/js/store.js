@@ -212,7 +212,7 @@ var MyX = {
         var html = '<h2>' + e(it.title) + ' ' + e(it.version) + '</h2><h3>' + e(MyX.typeLabel(it.type)) + '</h3>'
             + '<p>' + e(it.description) + '</p>'
             + '<p><span class="fa fa-refresh"></span> ' + e(L.version) + ': <strong>' + e(it.version) + '</strong><br>'
-            + '<span class="fa fa-clock-o"></span> ' + e(L.date) + ': <strong>' + e(it.date) + '</strong><br>'
+            + '<span class="fa fa-clock-o"></span> ' + e(L.date) + ': <strong>' + e(it.date_display || it.date) + '</strong><br>'
             + '<span class="fa fa-user"></span> ' + e(L.author) + ': <strong>' + e(it.author) + '</strong>'
             + (it.downloads !== '' ? '<br><span class="fa fa-download"></span> ' + e(L.downloads) + ': <strong>' + e(it.downloads) + '</strong>' : '')
             + '</p>'

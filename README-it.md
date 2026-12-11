@@ -65,8 +65,11 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
 | Default sort order | name | Ordine iniziale dell'elenco: `name` (nome) o `date` (data dell'ultima release, più recenti prima). La scelta fatta con il selettore viene ricordata nel browser |
 
 Nell'ordine per data conta la data dell'ultima versione: per GitHub la data di pubblicazione della release
-(i tag senza release non hanno data e finiscono in fondo), per i cataloghi JSON il campo `date`, da scrivere
-nel formato `AAAA-MM-GG`.
+(i tag senza release non hanno data e finiscono in fondo), per i cataloghi JSON il campo `date`. È consigliato
+`AAAA-MM-GG`, ma vengono convertiti anche `GG-MM-AAAA`, `GG/MM/AAAA`, `GG.MM.AAAA` (giorno prima del mese, come nei
+TV data di Evo), `AAAA/MM/GG`, con o senza ora, i timestamp Unix e le date in inglese ("11 Dec 2026"); le date non
+riconosciute contano come mancanti. Nel modulo le date sono mostrate nel formato scelto nella configurazione di
+sistema di Evo ("Formato data").
 
 ## Preparare un repository GitHub
 
@@ -100,13 +103,13 @@ install/assets/modules/myextras.tpl   ← letto dall'installer (docblock @name, 
 | Campo | Significato |
 |---|---|
 | `name` | Nome mostrato nello store. Se manca: il nome del repository |
-| `type` | Tipo di installazione: `snippet`, `plugin`, `module` → installazione veloce; `package` (pacchetto con più tipi di elementi) → installer con opzioni in una finestra. Se manca, l'extra compare come **Altro** e usa anch'esso l'installer con opzioni |
+| `type` | Tipo di installazione: `snippet`, `plugin`, `module` → installazione veloce; `package` (pacchetto con più tipi di elementi) → installer con opzioni in una finestra. Se manca, l'extra compare come **Altro** e usa anch'esso l'installer con opzioni. Maiuscole e plurali sono ignorati (`Plugins` = `plugin`); qualsiasi altro valore (es. `Widgets`) rende l'extra **Altro** e, se non ha una `category`, diventa la sua categoria |
 | `name_in_evo` | Nome esatto dell'elemento nel manager, usato per riconoscere se l'extra è installato, con quale versione, e se c'è un aggiornamento. Se manca: `name`. È accettato anche `name_in_modx`, il nome usato dallo Store originale |
 | `category` | Categoria d'uso, testo libero: è il gruppo in cui l'extra compare nella colonna delle categorie. Per esempio le categorie di Extras: *Widgets*, *Resources*, *Users*, *Commerce*, *Gallery*, *Manager*, *Core*… Se manca, l'extra viene raggruppato per tipo (Snippet, Plugin, Moduli, Pacchetti, Altro) |
 | `description` | Descrizione breve. Se manca: la descrizione del repository su GitHub |
 | `author` | Autore. Se manca: il proprietario del repository |
 | `image` | Miniatura facoltativa: URL assoluto o percorso nel repository (vedi *Immagine dell'extra*). Senza immagine la scheda mostra l'avatar GitHub del proprietario |
-| `favorite` | `true` per segnare l'extra come preferito su tutti i siti che usano il repository |
+| `favorite` | `true` per segnare l'extra come preferito su tutti i siti che usano il repository. `false`, `"false"`, `"no"`, `"off"`, `"0"` e `""` valgono no |
 | `hidden` | `true` per escludere il repository dallo store |
 | `asset` | Nome (o pattern, es. `*-install.zip`) dell'asset da usare quando una release ne ha più di uno |
 | `version` | Versione da mostrare quando si usa il branch principale (repository senza release né tag) |
@@ -194,10 +197,12 @@ per ogni pacchetto:
 | `title` | Nome mostrato nello store. Se manca: `id` |
 | `type`, `name_in_evo`, `element_type`, `category`, `description`, `author`, `image`, `favorite` | Come nel manifest `evo-extra.json` (vedi sopra). Qui `image` deve essere un URL assoluto |
 | `homepage` | Link mostrato nei dettagli dell'extra (repository o pagina del progetto) |
-| `versions` | **Obbligatorio.** Elenco delle versioni, dalla più recente: `version` (obbligatorio), `file` (obbligatorio, URL dello ZIP), `date` (`AAAA-MM-GG`, usata per l'ordinamento per data), `sha256` (facoltativo: se indicato, lo ZIP scaricato viene verificato) |
+| `versions` | **Obbligatorio.** Elenco delle versioni, dalla più recente: `version` (obbligatorio), `file` (obbligatorio, URL dello ZIP), `date` (usata per l'ordinamento per data; formati: vedi *Configurazione*), `sha256` (facoltativo: se indicato, lo ZIP scaricato viene verificato) |
 
 Nei cataloghi remoti `file` può essere relativo all'URL del catalogo; nei cataloghi locali deve essere un URL
-assoluto.
+assoluto. Le versioni con un `file` senza dominio o senza percorso (es. `""` o `"https://"`, tipici di un campo vuoto)
+vengono ignorate, così come i valori di `image` e `homepage` senza percorso (es. solo l'indirizzo del sito): la scheda
+resta senza immagine / senza link.
 
 ## Sicurezza (differenze dall'originale)
 
