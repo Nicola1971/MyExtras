@@ -25,9 +25,11 @@ class MyExtrasGithubSource
     private $maxVersions;
 
     private $includePrivate;
+    private $favoriteTopic;
 
-    public function __construct(MyExtrasHttp $http, array $users, array $repos, $topic, $includeBranches, $maxVersions = 10, $includePrivate = false)
+    public function __construct(MyExtrasHttp $http, array $users, array $repos, $topic, $includeBranches, $maxVersions = 10, $includePrivate = false, $favoriteTopic = '')
     {
+        $this->favoriteTopic = strtolower(trim((string)$favoriteTopic));
         $this->includePrivate = (bool)$includePrivate;
         $this->http = $http;
         $this->users = $users;
@@ -325,8 +327,8 @@ class MyExtrasGithubSource
             'source'       => 'github:' . $full,
             'title'        => isset($manifest['name']) ? (string)$manifest['name'] : $r['name'],
             'description'  => isset($manifest['description']) ? (string)$manifest['description'] : (string)$r['description'],
-            'type'         => isset($manifest['type']) ? strtolower((string)$manifest['type']) : 'package',
-            'name_in_modx' => isset($manifest['name_in_modx']) ? (string)$manifest['name_in_modx'] : (isset($manifest['name']) ? (string)$manifest['name'] : $r['name']),
+            'type'         => !empty($manifest['type']) ? strtolower((string)$manifest['type']) : 'other',
+            'name_in_evo'  => self::nameInEvo($manifest, isset($manifest['name']) ? (string)$manifest['name'] : $r['name']),
             'element_type' => isset($manifest['element_type']) ? strtolower((string)$manifest['element_type']) : '',
             'category'     => isset($manifest['category']) ? (string)$manifest['category'] : '',
             'author'       => isset($manifest['author']) ? (string)$manifest['author'] : $r['owner']['login'],
@@ -334,6 +336,8 @@ class MyExtrasGithubSource
             'image'        => $image,
             'downloads'    => $downloads ?: '',
             'stars'        => (int)$r['stargazers_count'],
+            'key'          => $full,
+            'favorite'     => $this->favoriteTopic !== '' && in_array($this->favoriteTopic, array_map('strtolower', isset($r['topics']) ? (array)$r['topics'] : array()), true),
             'versions'     => $versions,
         );
     }
@@ -346,6 +350,18 @@ class MyExtrasGithubSource
         }
         $kind = $isBranch ? 'heads' : 'tags';
         return self::$web . '/' . $this->path($full) . '/archive/refs/' . $kind . '/' . rawurlencode($ref) . '.zip';
+    }
+
+    /** "name_in_evo" (nuovo) oppure "name_in_modx" (formato dello Store originale) */
+    public static function nameInEvo(array $m, $default)
+    {
+        if (!empty($m['name_in_evo'])) {
+            return (string)$m['name_in_evo'];
+        }
+        if (!empty($m['name_in_modx'])) {
+            return (string)$m['name_in_modx'];
+        }
+        return (string)$default;
     }
 
     public static function cleanVersion($v)

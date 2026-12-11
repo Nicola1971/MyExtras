@@ -26,6 +26,9 @@ Convive con lo Store originale (Extras): usa la cartella `assets/modules/myextra
 | `github_token` | | Token GitHub in sola lettura (facoltativo). Alza il limite API da 60 a 5000 richieste/ora e permette i repo privati |
 | `include_branches` | 0 | Se un repo non ha release né tag, offre lo ZIP del branch principale come versione `dev-main` |
 | `json_sources` | | Cataloghi JSON: URL (`https://…/packages.json`) o percorso dalla root del sito (`assets/files/packages.json`) |
+| `auto_refresh` | background | Aggiornamento del catalogo all'apertura: `background` = mostra subito la cache e, se è scaduta, la aggiorna in secondo piano; `manual` = solo con il pulsante "Aggiorna catalogo"; `auto` = attende l'aggiornamento prima di mostrare l'elenco |
+| `favorites` | | Extras preferiti: `owner/repo` per GitHub o `id` per i pacchetti dei cataloghi JSON, separati da virgola (vedi *Preferiti*) |
+| `favorite_topic` | evo-extra-fav | Topic GitHub che rende preferito un repository |
 | `cache_ttl` | 3600 | Secondi di validità della cache del catalogo (il pulsante "Aggiorna catalogo" la ignora) |
 | `error_ttl` | 300 | Se l'ultimo aggiornamento ha avuto errori, la cache vale solo questi secondi |
 | `max_versions` | 10 | Versioni mostrate per pacchetto nella tendina |
@@ -53,7 +56,7 @@ install/assets/snippets/evotoc.tpl  ← letto dall'installer (docblock @name, @v
 {
   "name": "evoTOC",
   "type": "snippet",
-  "name_in_modx": "evoTOC",
+  "name_in_evo": "evoTOC",
   "category": "Navigazione",
   "description": "Indice dei contenuti automatico",
   "author": "Nicola Lambathakis",
@@ -63,8 +66,8 @@ install/assets/snippets/evotoc.tpl  ← letto dall'installer (docblock @name, @v
 
 | Campo | Significato |
 |---|---|
-| `type` | `snippet`, `plugin`, `module` → installazione veloce; `package` → installer con opzioni in una finestra (default se manca il manifest) |
-| `name_in_modx` | Nome dell'elemento nel manager, usato per riconoscere versione installata e aggiornamenti |
+| `type` | `snippet`, `plugin`, `module` → installazione veloce; `package` (pacchetto con più tipi di elementi) → installer con opzioni in una finestra. Senza manifest o senza `type` il repository compare come **Other** e usa anch'esso l'installer con opzioni |
+| `name_in_evo` | Nome dell'elemento nel manager, usato per riconoscere versione installata e aggiornamenti (è accettato anche `name_in_modx`, il nome usato dallo Store originale) |
 | `element_type` | Per i `package`: tipo dell'elemento principale da controllare (`snippet`/`plugin`/`module`) |
 | `image` | URL assoluto o percorso nel repository |
 | `asset` | Nome (o pattern, es. `*-install.zip`) dell'asset da usare quando una release ne ha più di uno |
@@ -74,6 +77,23 @@ install/assets/snippets/evotoc.tpl  ← letto dall'installer (docblock @name, @v
 La versione installata viene letta, come nello Store originale, dal `<strong>x.y</strong>` all'inizio della
 descrizione dell'elemento (l'installer lo scrive dal `@version` del `.tpl`). Il confronto usa `version_compare`
 (quindi 1.10 > 1.9).
+
+## Preferiti
+
+Pensati per gli extras che installi in quasi tutti i progetti. Un extra è preferito se:
+
+- è elencato nel parametro `favorites`: `owner/repo` per un repository GitHub (anche di altri sviluppatori:
+  se non fa già parte del catalogo viene aggiunto automaticamente, come se fosse in `github_repos`) oppure l'`id`
+  di un pacchetto di un catalogo JSON;
+- il repository ha il topic indicato in `favorite_topic` (default `evo-extra-fav`);
+- nel catalogo JSON il pacchetto ha `"favorite": true`.
+
+I preferiti compaiono nella categoria **Preferiti** e hanno una ★ sulla scheda. Il pulsante
+**Installa i preferiti mancanti** mostra l'elenco, chiede conferma e installa uno dopo l'altro, all'ultima versione,
+i preferiti non ancora installati, con l'esito di ciascuno. Quelli di tipo `package` o *Other* vengono saltati e
+segnalati, perché richiedono l'installer con le opzioni: vanno installati singolarmente.
+
+Su un sito nuovo basta copiare la riga di `favorites` nella configurazione del modulo.
 
 ## Limite di richieste GitHub e token
 
@@ -115,7 +135,7 @@ nel formato `AAAA-MM-GG`.
 ## Catalogo JSON su un sito
 
 Esempio completo in `assets/modules/myextras/examples/packages.json`. Per ogni pacchetto: `id`, `title`,
-`type`, `name_in_modx`, `category`, `description`, `author`, `image`, `homepage` e `versions`
+`type`, `name_in_evo`, `category`, `description`, `author`, `image`, `homepage` e `versions`
 (`version`, `date`, `file`, `sha256` facoltativo). Nei cataloghi remoti `file` può essere relativo all'URL del
 catalogo; nei cataloghi locali deve essere un URL assoluto. Se è indicato `sha256`, lo ZIP scaricato viene verificato.
 

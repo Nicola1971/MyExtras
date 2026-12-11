@@ -21,8 +21,10 @@ class MyExtrasCatalog
     {
         $c = $this->cfg;
         return md5(json_encode(array(
+            defined('MYX_VERSION') ? MYX_VERSION : '',
             $c['github_users'], $c['github_repos'], $c['github_topic'], $c['include_branches'],
             $c['json_sources'], $c['max_versions'], $this->http->hasToken(), !empty($c['show_private']),
+            $this->favoriteRepos(), isset($c['favorite_topic']) ? $c['favorite_topic'] : '',
         )));
     }
 
@@ -51,12 +53,7 @@ class MyExtrasCatalog
             $cache['cached'] = true;
             return $cache;
         }
-        $ttl = max(60, (int)$this->cfg['cache_ttl']);
-        // se l'ultimo aggiornamento ha avuto errori (rete, SSL, limite API), riprova dopo pochi minuti
-        if ($cache && !empty($cache['errors'])) {
-            $ttl = min($ttl, (int)$this->cfg['error_ttl']);
-        }
-        if (!$refresh && $cache && (time() - (int)$cache['updated']) < $ttl) {
+        if (!$refresh && $cache && !$this->isExpired($cache)) {
             $cache['cached'] = true;
             return $cache;
         }
@@ -72,15 +69,25 @@ class MyExtrasCatalog
         $packages = array();
         $sources = array();
 
-        if (!empty($this->cfg['github_users']) || !empty($this->cfg['github_repos']) || !empty($this->cfg['show_private'])) {
+        // i preferiti owner/repo che non sono già in catalogo vengono letti come repository aggiuntivi
+        $repos = $this->cfg['github_repos'];
+        $known = array_map('strtolower', $repos);
+        foreach ($this->favoriteRepos() as $fav) {
+            if (!in_array(strtolower($fav), $known, true)) {
+                $repos[] = $fav;
+                $known[] = strtolower($fav);
+            }
+        }
+        if (!empty($this->cfg['github_users']) || !empty($repos) || !empty($this->cfg['show_private'])) {
             $sources[] = new MyExtrasGithubSource(
                 $this->http,
                 $this->cfg['github_users'],
-                $this->cfg['github_repos'],
+                $repos,
                 $this->cfg['github_topic'],
                 $this->cfg['include_branches'],
                 $this->cfg['max_versions'],
-                !empty($this->cfg['show_private'])
+                !empty($this->cfg['show_private']),
+                isset($this->cfg['favorite_topic']) ? $this->cfg['favorite_topic'] : ''
             );
         }
         foreach ($this->cfg['json_sources'] as $i => $loc) {
@@ -135,6 +142,51 @@ class MyExtrasCatalog
         return $data;
     }
 
+    /** Voci di "favorites" in formato owner/repo (le altre sono id di pacchetti JSON). */
+    private function favoriteRepos()
+    {
+        $out = array();
+        foreach (isset($this->cfg['favorites']) ? (array)$this->cfg['favorites'] : array() as $f) {
+            if (preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#', $f)) {
+                $out[] = $f;
+            }
+        }
+        return $out;
+    }
+
+    /** Durata della cache: cache_ttl, oppure error_ttl se l'ultimo aggiornamento ha avuto errori. */
+    private function isExpired(array $cache)
+    {
+        $ttl = max(60, (int)$this->cfg['cache_ttl']);
+        if (!empty($cache['errors'])) {
+            $ttl = min($ttl, max(60, (int)(isset($this->cfg['error_ttl']) ? $this->cfg['error_ttl'] : 300)));
+        }
+        return (time() - (int)$cache['updated']) >= $ttl;
+    }
+
+    /**
+     * Catalogo in cache così com'è, senza richieste di rete (per auto_refresh = background/manual).
+     * 'stale' = la cache è scaduta e conviene aggiornarla.
+     * @return array|null null se non c'è ancora una cache valida
+     */
+    public function peek()
+    {
+        $cache = $this->readCache();
+        if (!$cache) {
+            return null;
+        }
+        $cache['cached'] = true;
+        if (!empty($cache['limited_until']) && (int)$cache['limited_until'] > time()) {
+            // limite API attivo: aggiornare adesso sarebbe inutile
+            $this->http->limitedUntil = (int)$cache['limited_until'];
+            $cache['errors'] = array($this->http->limitMessage());
+            $cache['stale'] = false;
+            return $cache;
+        }
+        $cache['stale'] = $this->isExpired($cache);
+        return $cache;
+    }
+
     /** Cerca pacchetto e versione nel catalogo in cache (mai dati dal client). */
     public function findVersion($pkgId, $version)
     {
@@ -161,14 +213,16 @@ class MyExtrasCatalog
     {
         $items = array();
         $cats = array();
+        $favs = array_map('strtolower', isset($this->cfg['favorites']) ? (array)$this->cfg['favorites'] : array());
         foreach ($data['packages'] as $p) {
+            $isFav = !empty($p['favorite']) || (isset($p['key']) && in_array(strtolower($p['key']), $favs, true));
             $latest = $p['versions'][0]['version'];
             $checkType = $p['element_type'] !== '' ? $p['element_type'] : $p['type'];
             $map = array('snippet' => 'snippets', 'plugin' => 'plugins', 'module' => 'modules');
             $current = '';
             $state = 'pack_install';
-            if (isset($map[$checkType]) && isset($installed[$map[$checkType]][$p['name_in_modx']])) {
-                $current = (string)$installed[$map[$checkType]][$p['name_in_modx']];
+            if (isset($map[$checkType]) && isset($installed[$map[$checkType]][$p['name_in_evo']])) {
+                $current = (string)$installed[$map[$checkType]][$p['name_in_evo']];
                 $state = ($current !== '' && version_compare($current, $latest, '<')) ? 'pack_update' : 'pack_reinstall';
             }
             $catTitle = $p['category'] !== '' ? $p['category'] : $this->typeLabel($p['type'], $lang);
@@ -198,6 +252,7 @@ class MyExtrasCatalog
                 'current_version' => $current,
                 'cls'             => $state,
                 'source'          => $p['source'],
+                'favorite'        => $isFav,
             );
         }
         uasort($cats, function ($a, $b) {
@@ -210,6 +265,15 @@ class MyExtrasCatalog
             }
         }
         $categories = array(array('id' => 'all', 'title' => $lang['all'], 'count' => count($items)));
+        $favCount = 0;
+        foreach ($items as $it) {
+            if ($it['favorite']) {
+                $favCount++;
+            }
+        }
+        if ($favCount) {
+            $categories[] = array('id' => 'favorites', 'title' => $lang['favorites'], 'count' => $favCount);
+        }
         if ($updates) {
             $categories[] = array('id' => 'updates', 'title' => $lang['updates_available'], 'count' => $updates);
         }

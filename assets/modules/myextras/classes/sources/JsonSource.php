@@ -9,13 +9,14 @@
  *     {
  *       "id": "evotoc",
  *       "title": "evoTOC",
- *       "type": "snippet",              // snippet | plugin | module | package
- *       "name_in_modx": "evoTOC",
+ *       "type": "snippet",              // snippet | plugin | module | package (assente = other)
+ *       "name_in_evo": "evoTOC",        // (accettato anche "name_in_modx")
  *       "category": "Navigazione",
  *       "description": "...",
  *       "author": "...",
  *       "image": "https://.../thumb.png",
  *       "homepage": "https://...",
+ *       "favorite": true,               // facoltativo: tra i preferiti
  *       "versions": [
  *         { "version": "1.2", "date": "2026-10-11", "file": "https://.../evotoc-1.2.zip", "sha256": "..." }
  *       ]
@@ -96,14 +97,16 @@ class MyExtrasJsonSource
                 'source'       => 'json:' . $this->location,
                 'title'        => isset($p['title']) ? (string)$p['title'] : (string)$p['id'],
                 'description'  => isset($p['description']) ? (string)$p['description'] : '',
-                'type'         => isset($p['type']) ? strtolower((string)$p['type']) : 'package',
-                'name_in_modx' => isset($p['name_in_modx']) ? (string)$p['name_in_modx'] : (isset($p['title']) ? (string)$p['title'] : ''),
+                'type'         => !empty($p['type']) ? strtolower((string)$p['type']) : 'other',
+                'name_in_evo'  => MyExtrasGithubSource::nameInEvo($p, isset($p['title']) ? (string)$p['title'] : ''),
                 'element_type' => isset($p['element_type']) ? strtolower((string)$p['element_type']) : '',
                 'category'     => isset($p['category']) ? (string)$p['category'] : '',
                 'author'       => isset($p['author']) ? (string)$p['author'] : '',
                 'homepage'     => isset($p['homepage']) ? (string)$p['homepage'] : '',
                 'image'        => isset($p['image']) ? (string)$p['image'] : '',
                 'downloads'    => isset($p['downloads']) ? $p['downloads'] : '',
+                'key'          => (string)$p['id'],
+                'favorite'     => !empty($p['favorite']),
                 'versions'     => $versions,
             );
         }

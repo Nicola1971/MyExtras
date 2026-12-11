@@ -1,7 +1,7 @@
 {
   "name": "MyExtras",
   "type": "module",
-  "name_in_modx": "MyExtras",
+  "name_in_evo": "MyExtras",
   "category": "Manager",
   "description": "Extras manager for GitHub repositories and JSON catalogs (fork of the Extras module)",
   "author": "Nicola Lambathakis"

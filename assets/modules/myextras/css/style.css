@@ -567,3 +567,9 @@ progress#install_file_prg {
 .store-sources { padding-left: 16px; word-break: break-all; }
 .store-sources li { margin-bottom: 4px; }
 #store_errors div + div { margin-top: 4px; }
+
+.catalog_item .myx-fav { display: none; color: #f0ad4e; }
+.catalog_item.is-favorite .myx-fav { display: inline; }
+#myx_fav_status { font-size: 12px; }
+#myx_fav_status .ok { color: #3c763d; }
+#myx_fav_status .ko { color: #a94442; }

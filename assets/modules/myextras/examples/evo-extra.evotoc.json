@@ -1,7 +1,7 @@
 {
   "name": "evoTOC",
   "type": "snippet",
-  "name_in_modx": "evoTOC",
+  "name_in_evo": "evoTOC",
   "category": "Navigazione",
   "description": "Indice dei contenuti automatico per Evolution CMS",
   "author": "Nicola Lambathakis",

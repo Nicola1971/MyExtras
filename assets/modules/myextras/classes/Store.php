@@ -52,6 +52,11 @@ class MyExtras
             'github_token'     => isset($p['github_token']) ? trim((string)$p['github_token']) : '',
             'include_branches' => $bool('include_branches', false),
             'show_private'     => $bool('show_private', false),
+            'favorites'        => array_values(array_filter($list('favorites'), function ($f) {
+                return (bool)preg_match('#^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?$#', $f);
+            })),
+            'favorite_topic'   => isset($p['favorite_topic']) ? trim((string)$p['favorite_topic']) : 'evo-extra-fav',
+            'auto_refresh'     => (isset($p['auto_refresh']) && in_array($p['auto_refresh'], array('background', 'manual', 'auto'), true)) ? $p['auto_refresh'] : 'background',
             'json_sources'     => $list('json_sources'),
             'cache_ttl'        => $int('cache_ttl', 3600),
             'error_ttl'        => max(60, $int('error_ttl', 300)),
@@ -112,12 +117,27 @@ class MyExtras
 
     private function actionApi()
     {
-        $refresh = !empty($_REQUEST['refresh']);
-        if ($refresh && !$this->checkToken()) {
-            $this->json(array('result' => false, 'error' => $this->lang['error_token']));
+        $refresh = !empty($_REQUEST['refresh']);       // pulsante "Aggiorna catalogo": sempre dalla rete
+        $background = !empty($_REQUEST['background']); // aggiornamento in secondo piano chiesto dal browser
+        $mode = $this->cfg['auto_refresh'];
+        if ($refresh) {
+            if (!$this->checkToken()) {
+                $this->json(array('result' => false, 'error' => $this->lang['error_token']));
+            }
+            $data = $this->catalog->load(true);
+        } elseif ($background || $mode === 'auto') {
+            $data = $this->catalog->load(false);       // aggiorna solo se la cache è scaduta
+        } else {
+            $data = $this->catalog->peek();           // background/manual: risposta immediata dalla cache
+            if ($data === null) {
+                $data = $this->catalog->load(false);   // prima apertura: non c'è ancora una cache
+            } elseif ($mode === 'manual') {
+                $data['stale'] = false;
+            }
         }
-        $data = $this->catalog->load($refresh);
-        $this->json($this->catalog->toClient($data, $this->installedVersions(), $this->lang));
+        $out = $this->catalog->toClient($data, $this->installedVersions(), $this->lang);
+        $out['stale'] = !empty($data['stale']);
+        $this->json($out);
     }
 
     /**
@@ -291,7 +311,8 @@ class MyExtras
     {
         $keys = array('install', 'reinstall', 'update', 'installed', 'installed2', 'alert_overwrite', 'more', 'version',
             'date', 'author', 'downloads', 'homepage', 'no_packages', 'loading', 'install_error', 'install_ok', 'catalog_updated',
-            'from_cache', 'type_snippet', 'type_plugin', 'type_module', 'type_package');
+            'from_cache', 'type_snippet', 'type_plugin', 'type_module', 'type_package', 'type_other', 'updating_catalog',
+            'favorites', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done');
         $out = array();
         foreach ($keys as $k) {
             $out[$k] = isset($this->lang[$k]) ? $this->lang[$k] : $k;
