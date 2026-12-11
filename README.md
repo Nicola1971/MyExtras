@@ -2,14 +2,14 @@
 
 **English** | [Italiano](README-it.md)
 
-**Extras manager for Evolution CMS 1.4.x and 3.x\***
+**Extras manager for Evolution CMS 1.4.x and 3.x (legacy extras)**
 
 MyExtras is a fork of the Evolution CMS **Extras** module (Store) by Bumkaka & Dmi3yy, made for developers who
 often install their own extras, or extras that are not in the official catalog. Instead of the `extras`
 server, it reads packages directly from **GitHub repositories**, yours or other developers', and from
 **JSON catalogs** published on a website, and installs them with the same installer as Extras.
 
-\* Evolution 3.x support is experimental: see [Evolution 3.x](#evolution-3x-experimental).
+On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evolution-3x).
 
 ## Main features
 
@@ -240,9 +240,13 @@ Anyone preparing a theme to distribute with MyExtras should therefore use the st
 `manager/media/style/theme-name/…` in the ZIP and state in the instructions the value of
 **Package folders copied to the site** to set.
 
-## Evolution 3.x (experimental)
+## Evolution 3.x
 
-The module sends the Evo 3 manager CSRF token (`_token`) with every request, so it loads and installs
-"classic" extras (snippets, plugins, modules, chunks, templates and TVs with the `install/assets/…` structure).
-The installer is the 1.4 one, with direct SQL queries through the legacy `$modx->db` API, which Evo 3 keeps;
-Evo 3 specific packages (Composer, `core/custom/packages`) are not supported.
+On Evolution 3.x MyExtras installs **legacy extras**, the same as on 1.4: packages with the `install/assets/…`
+structure (snippets, plugins, modules, chunks, templates and TVs) and their files in `assets/`. It uses the 1.4
+installer through the legacy `$modx->db` API, which Evo 3 keeps, and sends the Evo 3 manager CSRF token
+(`_token`) with every request.
+
+Evo 3 packages based on Composer (`composer.json`, `core/custom/packages`, service providers, migrations) are
+not supported: install them as Evo 3 expects. Adding `core` to **Package folders copied to the site** would only
+copy their files, without the Composer part and the registration they need.

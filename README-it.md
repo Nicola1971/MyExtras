@@ -2,14 +2,14 @@
 
 [English](README.md) | **Italiano**
 
-**Gestore di extras per Evolution CMS 1.4.x e 3.x\***
+**Gestore di extras per Evolution CMS 1.4.x e 3.x (extras legacy)**
 
 MyExtras è un fork del modulo **Extras** (Store) di Evolution CMS, di Bumkaka & Dmi3yy, pensato per gli
 sviluppatori che installano spesso i propri extras, o extras che non sono presenti nel catalogo ufficiale.
 Invece di usare il server `extras`, legge i pacchetti direttamente dai **repository GitHub**, tuoi o di
 altri sviluppatori, e da **cataloghi JSON** pubblicati su un sito, e li installa con lo stesso installer di Extras.
 
-\* Il supporto per Evolution 3.x è sperimentale: vedi [Evolution 3.x](#evolution-3x-sperimentale).
+Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](#evolution-3x).
 
 ## Funzionalità principali
 
@@ -237,9 +237,14 @@ Per installare un tema hai due possibilità:
 Chi prepara un tema da distribuire con MyExtras deve quindi usare nello ZIP la struttura
 `manager/media/style/nome-tema/…` e indicare nelle istruzioni il valore di **Package folders copied to the site** da impostare.
 
-## Evolution 3.x (sperimentale)
+## Evolution 3.x
 
-Il modulo invia il token CSRF del manager di Evo 3 (`_token`) con ogni richiesta, quindi si carica e installa
-gli extras "classici" (snippet, plugin, moduli, chunk, template e TV con la struttura `install/assets/…`).
-L'installer usato è quello della 1.4, con query SQL dirette attraverso l'API legacy `$modx->db`, che Evo 3
-mantiene; i pacchetti specifici di Evo 3 (Composer, `core/custom/packages`) non sono gestiti.
+Su Evolution 3.x MyExtras installa gli **extras legacy**, gli stessi della 1.4: pacchetti con la struttura
+`install/assets/…` (snippet, plugin, moduli, chunk, template e TV) e i loro file in `assets/`. Usa l'installer della
+1.4 attraverso l'API legacy `$modx->db`, che Evo 3 mantiene, e invia con ogni richiesta il token CSRF del manager
+di Evo 3 (`_token`).
+
+I pacchetti di Evo 3 basati su Composer (`composer.json`, `core/custom/packages`, service provider, migrazioni)
+non sono supportati: vanno installati come previsto da Evo 3. Aggiungere `core` a
+**Package folders copied to the site** copierebbe solo i loro file, senza la parte Composer e la registrazione
+di cui hanno bisogno.
