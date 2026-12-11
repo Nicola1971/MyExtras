@@ -5,7 +5,7 @@
 **Extras manager for Evolution CMS 1.4.x and 3.x\***
 
 MyExtras is a fork of the Evolution CMS **Extras** module (Store) by Bumkaka & Dmi3yy, made for developers who
-often install their own extras, or extras that are not in the official catalog. Instead of the `extras.evo.im`
+often install their own extras, or extras that are not in the official catalog. Instead of the `extras`
 server, it reads packages directly from **GitHub repositories**, yours or other developers', and from
 **JSON catalogs** published on a website, and installs them with the same installer as Extras.
 

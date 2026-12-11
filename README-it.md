@@ -6,7 +6,7 @@
 
 MyExtras è un fork del modulo **Extras** (Store) di Evolution CMS, di Bumkaka & Dmi3yy, pensato per gli
 sviluppatori che installano spesso i propri extras, o extras che non sono presenti nel catalogo ufficiale.
-Invece di usare il server `extras.evo.im`, legge i pacchetti direttamente dai **repository GitHub**, tuoi o di
+Invece di usare il server `extras`, legge i pacchetti direttamente dai **repository GitHub**, tuoi o di
 altri sviluppatori, e da **cataloghi JSON** pubblicati su un sito, e li installa con lo stesso installer di Extras.
 
 \* Il supporto per Evolution 3.x è sperimentale: vedi [Evolution 3.x](#evolution-3x-sperimentale).
