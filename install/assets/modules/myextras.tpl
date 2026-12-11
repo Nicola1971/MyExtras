@@ -5,7 +5,7 @@
  * Extras manager for GitHub repositories and JSON catalogs (fork of the Extras module)
  *
  * @category    module
- * @version     1.4.1
+ * @version     1.4.2
  * @internal    @properties &store_name=Module title;string;MyExtras &github_users=GitHub users/organizations (comma separated);string;Nicola1971 &github_topic=Required GitHub topic (empty = repos with evo-extra.json);string;evo-extra &github_repos=Extra repositories (owner/repo, comma separated);string; &github_token=GitHub token (optional, read-only);string; &show_private=Show your private repositories (requires token);list;0,1;0 &favorites=Favorite extras (owner/repo or JSON package id, comma separated);string; &favorite_topic=GitHub topic that marks favorites;string;evo-extra-fav &include_branches=Offer the default branch when there are no releases/tags;list;0,1;0 &json_sources=JSON catalogs (URL or path from site root, comma separated);string; &auto_refresh=Catalog refresh on open (background = show cache and update in background, manual = only with the Refresh button, auto = wait for the update);list;background,manual,auto;background &cache_ttl=Catalog cache lifetime (seconds);string;3600 &error_ttl=Cache lifetime after errors (seconds);string;300 &max_versions=Versions shown per package;string;10 &copy_dirs=Package folders copied to the site;string;assets &ssl_verify=Verify SSL certificates;list;1,0;1 &allow_upload=Allow install from ZIP file;list;1,0;1 &sort_default=Default sort order;list;name,date;name
  * @internal    @guid myextras7b3e2f91c0d84a5e
  * @internal    @shareparams 0

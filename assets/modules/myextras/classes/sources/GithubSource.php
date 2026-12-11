@@ -337,7 +337,8 @@ class MyExtrasGithubSource
             'downloads'    => $downloads ?: '',
             'stars'        => (int)$r['stargazers_count'],
             'key'          => $full,
-            'favorite'     => $this->favoriteTopic !== '' && in_array($this->favoriteTopic, array_map('strtolower', isset($r['topics']) ? (array)$r['topics'] : array()), true),
+            'favorite'     => !empty($manifest['favorite'])
+                || ($this->favoriteTopic !== '' && in_array($this->favoriteTopic, array_map('strtolower', isset($r['topics']) ? (array)$r['topics'] : array()), true)),
             'versions'     => $versions,
         );
     }

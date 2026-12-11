@@ -16,26 +16,26 @@ Convive con lo Store originale (Extras): usa la cartella `assets/modules/myextra
 
 ## Configurazione
 
-| Parametro | Default | Descrizione |
+| Parametro (scheda Configurazione) | Default | Descrizione |
 |---|---|---|
-| `store_name` | MyExtras | Titolo mostrato nel modulo |
-| `github_users` | Nicola1971 | Utenti o organizzazioni GitHub, separati da virgola |
-| `github_topic` | evo-extra | Topic richiesto sui repository. **Vuoto** = tutti i repository che hanno un `evo-extra.json` (più lento: legge il manifest di ogni repo) |
-| `github_repos` | | Repository aggiuntivi `owner/repo` (inclusi senza filtro topic; con token anche privati) |
-| `show_private` | 0 | Mostra anche i tuoi repository **privati** con il topic richiesto (serve `github_token`; vedi sotto) |
-| `github_token` | | Token GitHub in sola lettura (facoltativo). Alza il limite API da 60 a 5000 richieste/ora e permette i repo privati |
-| `include_branches` | 0 | Se un repo non ha release né tag, offre lo ZIP del branch principale come versione `dev-main` |
-| `json_sources` | | Cataloghi JSON: URL (`https://…/packages.json`) o percorso dalla root del sito (`assets/files/packages.json`) |
-| `auto_refresh` | background | Aggiornamento del catalogo all'apertura: `background` = mostra subito la cache e, se è scaduta, la aggiorna in secondo piano; `manual` = solo con il pulsante "Aggiorna catalogo"; `auto` = attende l'aggiornamento prima di mostrare l'elenco |
-| `favorites` | | Extras preferiti: `owner/repo` per GitHub o `id` per i pacchetti dei cataloghi JSON, separati da virgola (vedi *Preferiti*) |
-| `favorite_topic` | evo-extra-fav | Topic GitHub che rende preferito un repository |
-| `cache_ttl` | 3600 | Secondi di validità della cache del catalogo (il pulsante "Aggiorna catalogo" la ignora) |
-| `error_ttl` | 300 | Se l'ultimo aggiornamento ha avuto errori, la cache vale solo questi secondi |
-| `max_versions` | 10 | Versioni mostrate per pacchetto nella tendina |
-| `copy_dirs` | assets | Cartelle del pacchetto copiate nella root del sito; accetta anche sottocartelle (vedi *Temi del manager*) |
-| `ssl_verify` | 1 | Verifica dei certificati HTTPS (vedi nota WAMP) |
-| `allow_upload` | 1 | Mostra il riquadro "Installa da file" |
-| `sort_default` | name | Ordine iniziale dell'elenco: `name` (nome) o `date` (data dell'ultima release, più recenti prima). La scelta fatta con il selettore viene ricordata nel browser |
+| Module title | MyExtras | Titolo mostrato nel modulo |
+| GitHub users/organizations | Nicola1971 | Utenti o organizzazioni GitHub, separati da virgola |
+| Required GitHub topic | evo-extra | Topic richiesto sui repository. **Vuoto** = tutti i repository che hanno un `evo-extra.json` (più lento: legge il manifest di ogni repo) |
+| Extra repositories | | Repository aggiuntivi `owner/repo` (inclusi senza filtro topic; con token anche privati) |
+| Show your private repositories | 0 | Mostra anche i tuoi repository **privati** con il topic richiesto (serve **GitHub token**; vedi sotto) |
+| GitHub token | | Token GitHub in sola lettura (facoltativo). Alza il limite API da 60 a 5000 richieste/ora e permette i repo privati |
+| Offer the default branch when there are no releases/tags | 0 | Se un repo non ha release né tag, offre lo ZIP del branch principale come versione `dev-main` |
+| JSON catalogs | | Cataloghi JSON: URL (`https://…/packages.json`) o percorso dalla root del sito (`assets/files/packages.json`) |
+| Catalog refresh on open | background | Aggiornamento del catalogo all'apertura: `background` = mostra subito la cache e, se è scaduta, la aggiorna in secondo piano; `manual` = solo con il pulsante "Aggiorna catalogo"; `auto` = attende l'aggiornamento prima di mostrare l'elenco |
+| Favorite extras | | Extras preferiti: `owner/repo` per GitHub o `id` per i pacchetti dei cataloghi JSON, separati da virgola (vedi *Preferiti*) |
+| GitHub topic that marks favorites | evo-extra-fav | Topic GitHub che rende preferito un repository |
+| Catalog cache lifetime | 3600 | Secondi di validità della cache del catalogo (il pulsante "Aggiorna catalogo" la ignora) |
+| Cache lifetime after errors | 300 | Se l'ultimo aggiornamento ha avuto errori, la cache vale solo questi secondi |
+| Versions shown per package | 10 | Versioni mostrate per pacchetto nella tendina |
+| Package folders copied to the site | assets | Cartelle del pacchetto copiate nella root del sito; accetta anche sottocartelle (vedi *Temi del manager*) |
+| Verify SSL certificates | 1 | Verifica dei certificati HTTPS (vedi nota WAMP) |
+| Allow install from ZIP file | 1 | Mostra il riquadro "Installa da file" |
+| Default sort order | name | Ordine iniziale dell'elenco: `name` (nome) o `date` (data dell'ultima release, più recenti prima). La scelta fatta con il selettore viene ricordata nel browser |
 
 ## Preparare un repository GitHub
 
@@ -47,7 +47,7 @@ assets/snippets/evotoc/…            ← copiato nel sito
 install/assets/snippets/evotoc.tpl  ← letto dall'installer (docblock @name, @version, @properties…)
 ```
 
-1. Aggiungi al repository il topic `evo-extra` (o quello impostato in `github_topic`): campo *Topics* nelle impostazioni *About* del repository.
+1. Aggiungi al repository il topic `evo-extra` (o quello impostato in **Required GitHub topic**): campo *Topics* nelle impostazioni *About* del repository.
 2. Pubblica una **release** con tag `v1.2` o `1.2`. Se alla release è allegato un `.zip` viene usato quello,
    altrimenti lo ZIP generato da GitHub per il tag. Senza release vengono usati i tag.
 3. Facoltativo: `evo-extra.json` nella root del branch principale (esempio in `assets/modules/myextras/examples/`):
@@ -73,6 +73,7 @@ install/assets/snippets/evotoc.tpl  ← letto dall'installer (docblock @name, @v
 | `asset` | Nome (o pattern, es. `*-install.zip`) dell'asset da usare quando una release ne ha più di uno |
 | `version` | Versione da mostrare quando si usa il branch (repo senza release/tag) |
 | `hidden` | `true` per escludere il repository dallo store |
+| `favorite` | `true` per segnare l'extra come preferito su tutti i siti che usano il repository |
 
 La versione installata viene letta, come nello Store originale, dal `<strong>x.y</strong>` all'inizio della
 descrizione dell'elemento (l'installer lo scrive dal `@version` del `.tpl`). Il confronto usa `version_compare`
@@ -82,10 +83,11 @@ descrizione dell'elemento (l'installer lo scrive dal `@version` del `.tpl`). Il 
 
 Pensati per gli extras che installi in quasi tutti i progetti. Un extra è preferito se:
 
-- è elencato nel parametro `favorites`: `owner/repo` per un repository GitHub (anche di altri sviluppatori:
-  se non fa già parte del catalogo viene aggiunto automaticamente, come se fosse in `github_repos`) oppure l'`id`
+- è elencato nel parametro **Favorite extras**: `owner/repo` per un repository GitHub (anche di altri sviluppatori:
+  se non fa già parte del catalogo viene aggiunto automaticamente, come se fosse in **Extra repositories**) oppure l'`id`
   di un pacchetto di un catalogo JSON;
-- il repository ha il topic indicato in `favorite_topic` (default `evo-extra-fav`);
+- il repository ha il topic indicato in **GitHub topic that marks favorites** (default `evo-extra-fav`)
+  oppure il suo `evo-extra.json` contiene `"favorite": true`;
 - nel catalogo JSON il pacchetto ha `"favorite": true`.
 
 I preferiti compaiono nella categoria **Preferiti** e hanno una ★ sulla scheda. Il pulsante
@@ -93,7 +95,7 @@ I preferiti compaiono nella categoria **Preferiti** e hanno una ★ sulla scheda
 i preferiti non ancora installati, con l'esito di ciascuno. Quelli di tipo `package` o *Other* vengono saltati e
 segnalati, perché richiedono l'installer con le opzioni: vanno installati singolarmente.
 
-Su un sito nuovo basta copiare la riga di `favorites` nella configurazione del modulo.
+Su un sito nuovo basta copiare la riga di **Favorite extras** nella configurazione del modulo.
 
 ## Limite di richieste GitHub e token
 
@@ -110,7 +112,7 @@ Con un token il limite sale a **5000 richieste all'ora**. Per crearlo:
 1. GitHub → foto profilo → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
 2. Nome (es. "MyExtras"), scadenza a scelta, **Repository access: Public repositories (read-only)**. Non servono altri permessi.
    Per i repository privati scegli invece *Only select repositories* e concedi **Contents: Read-only**.
-3. Copia il token (inizia con `github_pat_`) nel parametro `github_token` del modulo.
+3. Copia il token (inizia con `github_pat_`) nel parametro **GitHub token** del modulo.
 
 ### Repository privati
 
@@ -120,9 +122,9 @@ imposta **Contents: Read-only**. Un token creato con *Public repositories (read-
 e GitHub risponde 404 come se non esistessero.
 
 Poi puoi:
-- attivare `show_private`: MyExtras aggiunge i tuoi repository privati che hanno il topic richiesto
-  (se `github_users` è impostato, solo quelli di quegli account);
-- oppure elencarli uno per uno in `github_repos` (`owner/repo`), senza bisogno del topic.
+- attivare **Show your private repositories**: MyExtras aggiunge i tuoi repository privati che hanno il topic richiesto
+  (se **GitHub users/organizations** è impostato, solo quelli di quegli account);
+- oppure elencarli uno per uno in **Extra repositories** (`owner/repo`), senza bisogno del topic.
 
 Il token è salvato in chiaro nella configurazione del modulo (database): limita l'accesso ai soli repository
 necessari e usa token diversi per siti diversi, così puoi revocarne uno senza toccare gli altri.
@@ -135,7 +137,7 @@ nel formato `AAAA-MM-GG`.
 ## Catalogo JSON su un sito
 
 Esempio completo in `assets/modules/myextras/examples/packages.json`. Per ogni pacchetto: `id`, `title`,
-`type`, `name_in_evo`, `category`, `description`, `author`, `image`, `homepage` e `versions`
+`type`, `name_in_evo`, `category`, `description`, `author`, `image`, `homepage`, `favorite` (facoltativo) e `versions`
 (`version`, `date`, `file`, `sha256` facoltativo). Nei cataloghi remoti `file` può essere relativo all'URL del
 catalogo; nei cataloghi locali deve essere un URL assoluto. Se è indicato `sha256`, lo ZIP scaricato viene verificato.
 
@@ -147,7 +149,7 @@ catalogo; nei cataloghi locali deve essere un URL assoluto. Se è indicato `sha2
 - Download con verifica SSL, controllo del codice HTTP e della firma ZIP (un 404 o una pagina d'errore non
   vengono più installati), SHA-256 facoltativo.
 - Protezione "zip slip" (percorsi con `..` o assoluti rifiutati).
-- Nel sito vengono copiate solo le cartelle in `copy_dirs`: `.github/`, `docs/`, `src/`… restano fuori.
+- Nel sito vengono copiate solo le cartelle in **Package folders copied to the site**: `.github/`, `docs/`, `src/`… restano fuori.
 - Il token GitHub viene inviato solo a `api.github.com` e `raw.githubusercontent.com`.
 - Ogni installazione viene registrata nel registro eventi del sistema.
 
@@ -158,11 +160,11 @@ Il token è salvato in chiaro nelle proprietà del modulo: usa un token *fine-gr
 
 Se compare un errore di certificato SSL, PHP non trova i certificati CA: scarica `cacert.pem`
 (https://curl.se/docs/caextract.html) e imposta in `php.ini` `curl.cainfo` e `openssl.cafile` con il suo percorso.
-Disattivare `ssl_verify` funziona ma è sconsigliato.
+Disattivare **Verify SSL certificates** funziona ma è sconsigliato.
 
 ## Temi del manager
 
-Per sicurezza MyExtras copia nel sito solo le cartelle elencate in `copy_dirs` (default: `assets`). Un tema del
+Per sicurezza MyExtras copia nel sito solo le cartelle elencate in **Package folders copied to the site** (default: `assets`). Un tema del
 manager di solito ha la struttura `manager/media/style/nome-tema/…`, quindi con la configurazione predefinita
 i suoi file **non vengono copiati**.
 
@@ -170,13 +172,13 @@ Per installare un tema hai due possibilità:
 
 - **Caricarlo via FTP**: è una sola cartella, quindi basta copiare `manager/media/style/nome-tema/` nel sito e
   selezionare il tema nella configurazione del manager.
-- **Installarlo con MyExtras**: aggiungi la sottocartella dei temi a `copy_dirs`, per esempio
+- **Installarlo con MyExtras**: aggiungi la sottocartella dei temi a **Package folders copied to the site**, per esempio
   `assets,manager/media/style`, e reimposta il valore predefinito a installazione finita.
   Evita `assets,manager`: permetterebbe a un pacchetto di sovrascrivere i file del manager (processori,
   include, `index.php`).
 
 Chi prepara un tema da distribuire con MyExtras deve quindi usare nello ZIP la struttura
-`manager/media/style/nome-tema/…` e indicare nelle istruzioni il valore di `copy_dirs` da impostare.
+`manager/media/style/nome-tema/…` e indicare nelle istruzioni il valore di **Package folders copied to the site** da impostare.
 
 ## Evolution 3.x (sperimentale)
 
