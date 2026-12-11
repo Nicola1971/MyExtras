@@ -84,8 +84,9 @@ class MyExtrasJsonSource
                     continue; // es. "https://" o "" da un campo vuoto
                 }
                 $versions[] = array(
-                    'version' => (string)$v['version'],
-                    'label'   => isset($v['label']) ? (string)$v['label'] : (string)$v['version'],
+                    // "v1.2" → "1.2", come per i tag GitHub
+                    'version' => MyExtrasGithubSource::cleanVersion($v['version']),
+                    'label'   => isset($v['label']) ? (string)$v['label'] : MyExtrasGithubSource::cleanVersion($v['version']),
                     'date'    => MyExtrasGithubSource::normalizeDate(isset($v['date']) ? $v['date'] : ''),
                     'file'    => $file,
                     'accept'  => '',
@@ -114,6 +115,7 @@ class MyExtrasJsonSource
                 'downloads'    => isset($p['downloads']) ? $p['downloads'] : '',
                 'key'          => (string)$p['id'],
                 'favorite'     => isset($p['favorite']) && MyExtrasGithubSource::toBool($p['favorite']),
+                'featured'     => isset($p['featured']) && MyExtrasGithubSource::toBool($p['featured']),
                 'versions'     => $versions,
             );
         }

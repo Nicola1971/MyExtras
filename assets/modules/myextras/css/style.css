@@ -606,3 +606,13 @@ progress#install_file_prg {
 .myx .catalog_item .item_content { border-top: 2px solid var(--myx-accent); }
 .myx .typesbadge { color: var(--myx-accent); }
 .myx.darkness .typesbadge { background: #2a2d35; border-color: #414449; }
+
+/* icone delle categorie proprie di MyExtras (Preferiti, Aggiornamenti disponibili) */
+.myx .category_list .myx-cat-icon { color: #f0ad4e; margin-right: 2px; }
+.myx .myx-list-head h2 .fa-star, .myx .myx-list-head h2 .fa-exclamation-triangle { color: #f0ad4e; }
+
+/* "In evidenza" (featured): colore d'accento, distinto dalla stella arancione dei preferiti */
+.catalog_item .myx-feat { display: none; color: var(--myx-accent); }
+.catalog_item.is-featured .myx-feat { display: inline; }
+.catalog_item.is-favorite.is-featured .myx-feat { margin-left: 3px; }
+.myx .category_list .myx-cat-featured, .myx .myx-list-head h2 .fa-certificate { color: var(--myx-accent); }

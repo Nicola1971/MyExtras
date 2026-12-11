@@ -243,7 +243,9 @@ class MyExtras
             $out[$t] = array();
             $rs = $this->modx->db->select('name, description', $this->modx->getFullTableName('site_' . $t));
             while ($row = $this->modx->db->getRow($rs)) {
-                $out[$t][$row['name']] = preg_match('#<strong>(.*?)</strong>#s', (string)$row['description'], $m) ? trim(strip_tags($m[1])) : '';
+                // anche la versione installata senza "v" iniziale (@version v1.2 → 1.2)
+                $out[$t][$row['name']] = preg_match('#<strong>(.*?)</strong>#s', (string)$row['description'], $m)
+                    ? MyExtrasGithubSource::cleanVersion(strip_tags($m[1])) : '';
             }
         }
         return $out;
@@ -362,7 +364,7 @@ class MyExtras
         $keys = array('install', 'reinstall', 'update', 'installed', 'installed2', 'alert_overwrite', 'more', 'version',
             'date', 'author', 'downloads', 'homepage', 'no_packages', 'loading', 'install_error', 'install_ok', 'catalog_updated',
             'from_cache', 'type_snippet', 'type_plugin', 'type_module', 'type_package', 'type_other', 'updating_catalog',
-            'favorites', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done');
+            'favorites', 'featured', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done');
         $out = array();
         foreach ($keys as $k) {
             $out[$k] = isset($this->lang[$k]) ? $this->lang[$k] : $k;

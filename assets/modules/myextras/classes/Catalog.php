@@ -266,6 +266,7 @@ class MyExtrasCatalog
                 'cls'             => $state,
                 'source'          => $p['source'],
                 'favorite'        => $isFav,
+                'featured'        => !empty($p['featured']),
             );
         }
         uasort($cats, function ($a, $b) {
@@ -286,6 +287,16 @@ class MyExtrasCatalog
         }
         if ($favCount) {
             $categories[] = array('id' => 'favorites', 'title' => $lang['favorites'], 'count' => $favCount);
+        }
+        // "In evidenza": scelti da chi pubblica il catalogo ("featured": true)
+        $featCount = 0;
+        foreach ($items as $it) {
+            if ($it['featured']) {
+                $featCount++;
+            }
+        }
+        if ($featCount) {
+            $categories[] = array('id' => 'featured', 'title' => $lang['featured'], 'count' => $featCount);
         }
         if ($updates) {
             $categories[] = array('id' => 'updates', 'title' => $lang['updates_available'], 'count' => $updates);

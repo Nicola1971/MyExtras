@@ -5,6 +5,7 @@ $_Lang['category'] = 'Categorieën';
 $_Lang['all'] = 'Alle';
 $_Lang['updates_available'] = 'Updates beschikbaar';
 $_Lang['favorites'] = 'Favorieten';
+$_Lang['featured'] = 'Uitgelicht';
 $_Lang['install_favorites'] = 'Ontbrekende favorieten installeren';
 $_Lang['install_favorites_confirm'] = 'De volgende favorieten worden geïnstalleerd (nieuwste versie):';
 $_Lang['install_favorites_skipped'] = 'Overgeslagen: ze zijn van het type "Overige" of "Pakketten" en hebben de volledige installer met opties nodig. Installeer ze afzonderlijk of voeg aan de repository een evo-extra.json met hun type toe:';

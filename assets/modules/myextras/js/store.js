@@ -136,6 +136,10 @@ var MyX = {
         });
         if (!exists) { MyX.current = 'all'; }
         $('.category_list').html('<ul>' + html + '</ul>');
+        // categorie proprie di MyExtras: icona davanti al nome
+        $('.category_list a[data-id="favorites"]').before('<i class="fa fa-star myx-cat-icon"></i> ');
+        $('.category_list a[data-id="featured"]').before('<i class="fa fa-certificate myx-cat-icon myx-cat-featured"></i> ');
+        $('.category_list a[data-id="updates"]').before('<i class="fa fa-exclamation-triangle myx-cat-icon"></i> ');
         $('.category_list a[data-id="' + MyX.current + '"]').closest('li').addClass('active');
     },
 
@@ -163,11 +167,11 @@ var MyX = {
     renderList: function () {
         var tpl = $('#tpl_list').html(), html = '', cur = MyX.current;
         $.each(MyX.sorted(), function (i, it) {
-            if (cur !== 'all' && !(cur === 'updates' && it.cls === 'pack_update') && !(cur === 'favorites' && it.favorite) && it.cat !== cur) { return; }
+            if (cur !== 'all' && !(cur === 'updates' && it.cls === 'pack_update') && !(cur === 'favorites' && it.favorite) && !(cur === 'featured' && it.featured) && it.cat !== cur) { return; }
             var opts = $.map(it.versions, function (v) {
                 return '<option value="' + MyX.esc(v.version) + '">' + MyX.esc(v.label) + '</option>';
             }).join('');
-            html += MyX.fill(tpl, $.extend({}, it, { options: opts, type: MyX.typeLabel(it.type), cls: it.cls + (it.favorite ? ' is-favorite' : '') }));
+            html += MyX.fill(tpl, $.extend({}, it, { options: opts, type: MyX.typeLabel(it.type), cls: it.cls + (it.favorite ? ' is-favorite' : '') + (it.featured ? ' is-featured' : '') }));
         });
         var list = $('.item_list');
         list.html(html || '<div class="col-sm-12"><p>' + MyX.esc(MyX.L.no_packages) + '</p></div>');
@@ -192,7 +196,7 @@ var MyX = {
 
     /** Titolo della categoria selezionata sopra la ricerca, con il numero di extras visibili. */
     updateTitle: function () {
-        var cur = MyX.current, title = '', icons = { all: 'fa-th', favorites: 'fa-star', updates: 'fa-refresh' };
+        var cur = MyX.current, title = '', icons = { all: 'fa-th', favorites: 'fa-star', featured: 'fa-certificate', updates: 'fa-exclamation-triangle' };
         $.each(MyX.categories, function (i, c) { if (c.id === cur) { title = c.title; } });
         var n = $('.item_list .catalog_item').filter(function () { return $(this).css('display') !== 'none'; }).length;
         var head = $('#myx_cat_title');

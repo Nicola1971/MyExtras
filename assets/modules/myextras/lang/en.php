@@ -5,6 +5,7 @@ $_Lang['category'] = 'Categories';
 $_Lang['all'] = 'All';
 $_Lang['updates_available'] = 'Updates available';
 $_Lang['favorites'] = 'Favorites';
+$_Lang['featured'] = 'Featured';
 $_Lang['install_favorites'] = 'Install missing favorites';
 $_Lang['install_favorites_confirm'] = 'The following favorites will be installed (latest version):';
 $_Lang['install_favorites_skipped'] = 'Skipped: their type is "Other" or "Packages", so they need the full installer with options. Install them one by one, or add an evo-extra.json with their type to the repository:';

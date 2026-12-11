@@ -22,6 +22,8 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
   ([dettagli](#catalogo-json-su-un-sito)).
 - **Preferiti**: gli extras che usi in ogni progetto, con una categoria dedicata e l'installazione in un solo clic
   di quelli che mancano ([dettagli](#preferiti)).
+- **In evidenza**: chi pubblica un catalogo può mettere in evidenza alcuni extras (nuovi o particolarmente
+  interessanti) con `"featured": true`; hanno una categoria dedicata e un'icona sulla scheda.
 - **Aggiornamenti**: riconosce gli extras già installati e la loro versione, e raccoglie in una categoria quelli
   per cui esiste una versione più recente.
 - **Catalogo veloce**: si apre subito dalla cache e si aggiorna in secondo piano; rispetta i limiti dell'API GitHub
@@ -110,6 +112,7 @@ install/assets/modules/myextras.tpl   ← letto dall'installer (docblock @name, 
 | `author` | Autore. Se manca: il proprietario del repository |
 | `image` | Miniatura facoltativa: URL assoluto o percorso nel repository (vedi *Immagine dell'extra*). Senza immagine la scheda mostra l'avatar GitHub del proprietario |
 | `favorite` | `true` per segnare l'extra come preferito su tutti i siti che usano il repository. `false`, `"false"`, `"no"`, `"off"`, `"0"` e `""` valgono no |
+| `featured` | `true` per mostrare l'extra nella categoria **In evidenza**, su tutti i siti che usano il repository (stessi valori sì/no di `favorite`) |
 | `hidden` | `true` per escludere il repository dallo store |
 | `asset` | Nome (o pattern, es. `*-install.zip`) dell'asset da usare quando una release ne ha più di uno |
 | `version` | Versione da mostrare quando si usa il branch principale (repository senza release né tag) |
@@ -153,6 +156,10 @@ segnalati, perché richiedono l'installer con le opzioni: vanno installati singo
 
 Su un sito nuovo basta copiare la riga di **Favorite extras** nella configurazione del modulo.
 
+I preferiti li sceglie chi usa il modulo. Gli extras **In evidenza**, invece, li sceglie chi pubblica il catalogo o
+il repository (`"featured": true`) e sono gli stessi per tutti quelli che usano quella sorgente: una vetrina per
+extras nuovi o particolarmente interessanti, con una categoria dedicata e un'icona blu sulla scheda.
+
 ## Limite di richieste GitHub e token
 
 Senza token GitHub concede **60 richieste API all'ora** per indirizzo IP. Ogni aggiornamento del catalogo ne usa
@@ -195,9 +202,9 @@ per ogni pacchetto:
 |---|---|
 | `id` | **Obbligatorio.** Identificativo univoco nel catalogo; è anche quello da usare in **Favorite extras** |
 | `title` | Nome mostrato nello store. Se manca: `id` |
-| `type`, `name_in_evo`, `element_type`, `category`, `description`, `author`, `image`, `favorite` | Come nel manifest `evo-extra.json` (vedi sopra). Qui `image` deve essere un URL assoluto |
+| `type`, `name_in_evo`, `element_type`, `category`, `description`, `author`, `image`, `favorite`, `featured` | Come nel manifest `evo-extra.json` (vedi sopra). Qui `image` deve essere un URL assoluto |
 | `homepage` | Link mostrato nei dettagli dell'extra (repository o pagina del progetto) |
-| `versions` | **Obbligatorio.** Elenco delle versioni, dalla più recente: `version` (obbligatorio), `file` (obbligatorio, URL dello ZIP), `date` (usata per l'ordinamento per data; formati: vedi *Configurazione*), `sha256` (facoltativo: se indicato, lo ZIP scaricato viene verificato) |
+| `versions` | **Obbligatorio.** Elenco delle versioni, dalla più recente: `version` (obbligatorio; una `v` iniziale viene ignorata, `v1.2` = `1.2`), `file` (obbligatorio, URL dello ZIP), `date` (usata per l'ordinamento per data; formati: vedi *Configurazione*), `sha256` (facoltativo: se indicato, lo ZIP scaricato viene verificato) |
 
 Nei cataloghi remoti `file` può essere relativo all'URL del catalogo; nei cataloghi locali deve essere un URL
 assoluto. Le versioni con un `file` senza dominio o senza percorso (es. `""` o `"https://"`, tipici di un campo vuoto)

@@ -22,6 +22,8 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
   ([details](#json-catalog-on-a-website)).
 - **Favorites**: the extras you use in every project, with their own category and one-click installation of the
   missing ones ([details](#favorites)).
+- **Featured**: catalog publishers can highlight extras (new or particularly interesting ones) with
+  `"featured": true`; they get their own category and a badge on the card.
 - **Updates**: recognizes installed extras and their version, and groups those with a newer version in a
   category.
 - **Fast catalog**: opens instantly from the cache and refreshes in the background; respects the GitHub API limits
@@ -110,6 +112,7 @@ install/assets/modules/myextras.tpl   ← read by the installer (docblock @name,
 | `author` | Author. If missing: the repository owner |
 | `image` | Optional thumbnail: absolute URL or path in the repository (see *Extra image*). Without an image the card shows the owner's GitHub avatar |
 | `favorite` | `true` to mark the extra as a favorite on every site that uses the repository. `false`, `"false"`, `"no"`, `"off"`, `"0"` and `""` mean no |
+| `featured` | `true` to show the extra in the **Featured** category, on every site that uses the repository (same yes/no values as `favorite`) |
 | `hidden` | `true` to exclude the repository from the store |
 | `asset` | Name (or pattern, e.g. `*-install.zip`) of the asset to use when a release has more than one |
 | `version` | Version shown when the default branch is used (repository without releases or tags) |
@@ -152,6 +155,10 @@ the other, at the latest version, showing the result of each. Those of type `pac
 reported, because they need the installer with options: install them one by one.
 
 On a new site, just copy the **Favorite extras** line into the module configuration.
+
+Favorites are chosen by whoever uses the module. **Featured** extras, on the other hand, are chosen by whoever
+publishes the catalog or the repository (`"featured": true`) and are the same for everyone using that source: a
+showcase for new or particularly interesting extras, with its own category and a blue badge on the card.
 
 ## GitHub rate limit and token
 
@@ -196,9 +203,9 @@ package:
 |---|---|
 | `id` | **Required.** Unique identifier in the catalog; it is also the value to use in **Favorite extras** |
 | `title` | Name shown in the store. If missing: `id` |
-| `type`, `name_in_evo`, `element_type`, `category`, `description`, `author`, `image`, `favorite` | As in the `evo-extra.json` manifest (see above). Here `image` must be an absolute URL |
+| `type`, `name_in_evo`, `element_type`, `category`, `description`, `author`, `image`, `favorite`, `featured` | As in the `evo-extra.json` manifest (see above). Here `image` must be an absolute URL |
 | `homepage` | Link shown in the extra's details (repository or project page) |
-| `versions` | **Required.** List of versions, newest first: `version` (required), `file` (required, URL of the ZIP), `date` (used when sorting by date; formats: see *Configuration*), `sha256` (optional: if set, the downloaded ZIP is verified) |
+| `versions` | **Required.** List of versions, newest first: `version` (required; a leading `v` is ignored, `v1.2` = `1.2`), `file` (required, URL of the ZIP), `date` (used when sorting by date; formats: see *Configuration*), `sha256` (optional: if set, the downloaded ZIP is verified) |
 
 In remote catalogs `file` can be relative to the catalog URL; in local catalogs it must be an absolute URL. Versions whose `file`
 has no domain or no path (e.g. `""` or `"https://"`, typical of an empty field) are ignored, and so are `image` and

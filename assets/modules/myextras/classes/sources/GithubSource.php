@@ -342,6 +342,7 @@ class MyExtrasGithubSource
             'downloads'    => $downloads ?: '',
             'stars'        => (int)$r['stargazers_count'],
             'key'          => $full,
+            'featured'     => isset($manifest['featured']) && self::toBool($manifest['featured']),
             'favorite'     => (isset($manifest['favorite']) && self::toBool($manifest['favorite']))
                 || ($this->favoriteTopic !== '' && in_array($this->favoriteTopic, array_map('strtolower', isset($r['topics']) ? (array)$r['topics'] : array()), true)),
             'versions'     => $versions,

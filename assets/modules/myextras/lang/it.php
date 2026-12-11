@@ -5,6 +5,7 @@ $_Lang['category'] = 'Categorie';
 $_Lang['all'] = 'Tutti';
 $_Lang['updates_available'] = 'Aggiornamenti disponibili';
 $_Lang['favorites'] = 'Preferiti';
+$_Lang['featured'] = 'In evidenza';
 $_Lang['install_favorites'] = 'Installa i preferiti mancanti';
 $_Lang['install_favorites_confirm'] = 'Verranno installati questi preferiti (ultima versione):';
 $_Lang['install_favorites_skipped'] = "Saltati: sono di tipo \"Altro\" o \"Pacchetti\" e richiedono l'installer completo con le opzioni. Installali singolarmente, oppure aggiungi al repository un evo-extra.json con il loro tipo:";
