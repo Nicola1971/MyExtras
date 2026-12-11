@@ -7,18 +7,18 @@
  * {
  *   "packages": [
  *     {
- *       "id": "evotoc",
- *       "title": "evoTOC",
- *       "type": "snippet",              // snippet | plugin | module | package (assente = other)
- *       "name_in_evo": "evoTOC",        // (accettato anche "name_in_modx")
- *       "category": "Navigazione",
+ *       "id": "myextras",
+ *       "title": "MyExtras",
+ *       "type": "module",               // snippet | plugin | module | package (assente = other)
+ *       "name_in_evo": "MyExtras",      // (accettato anche "name_in_modx")
+ *       "category": "Manager",
  *       "description": "...",
  *       "author": "...",
  *       "image": "https://.../thumb.png",
  *       "homepage": "https://...",
  *       "favorite": true,               // facoltativo: tra i preferiti
  *       "versions": [
- *         { "version": "1.2", "date": "2026-10-11", "file": "https://.../evotoc-1.2.zip", "sha256": "..." }
+ *         { "version": "1.4.2", "date": "2026-12-11", "file": "https://.../myextras-1.4.2.zip", "sha256": "..." }
  *       ]
  *     }
  *   ]
