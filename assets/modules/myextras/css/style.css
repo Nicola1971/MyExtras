@@ -616,3 +616,5 @@ progress#install_file_prg {
 .catalog_item.is-featured .myx-feat { display: inline; }
 .catalog_item.is-favorite.is-featured .myx-feat { margin-left: 3px; }
 .myx .category_list .myx-cat-featured, .myx .myx-list-head h2 .fa-certificate { color: var(--myx-accent); }
+/* stella e "in evidenza" allineate al centro delle maiuscole del titolo della scheda */
+.catalog_item h3 .myx-fav, .catalog_item h3 .myx-feat { position: relative; top: -0.12em; }
