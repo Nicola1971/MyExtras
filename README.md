@@ -227,21 +227,3 @@ Il modulo invia il token CSRF del manager di Evo 3 (`_token`) con ogni richiesta
 gli extras "classici" (snippet, plugin, moduli, chunk, template e TV con la struttura `install/assets/…`).
 L'installer usato è quello della 1.4, con query SQL dirette attraverso l'API legacy `$modx->db`, che Evo 3
 mantiene; i pacchetti specifici di Evo 3 (Composer, `core/custom/packages`) non sono gestiti.
-
-## Struttura del codice
-
-```
-assets/modules/myextras/
-  core.php                       punto d'ingresso del modulo
-  classes/Store.php              controller (vista, api, install, install_file)
-  classes/Catalog.php            unione sorgenti, cache, stato installazione
-  classes/Http.php               client HTTP (cURL / stream)
-  classes/Installer.php          estrazione e copia dello ZIP
-  classes/sources/GithubSource.php
-  classes/sources/JsonSource.php
-  installer/                     installer originale (percorsi adattati, lingua del manager)
-  js/store.js, template/main.html, lang/
-```
-
-L'installer (`installer/`) è quello del modulo originale del ramo 1.4.x, con le correzioni PHP 8 già presenti,
-i percorsi adattati e la lingua del manager al posto del russo fisso nell'installazione veloce.
