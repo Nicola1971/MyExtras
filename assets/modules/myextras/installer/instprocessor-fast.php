@@ -13,7 +13,9 @@ require_once($modulePath."/functions.php");
 $_lang = array();
 $_params = array();
 // MyExtras: lingua del manager invece del russo fisso
-$instLangFile = $modulePath . '/lang/' . $modx->config['manager_language'] . '.inc.php';
+$instLangNames = array('en' => 'english', 'it' => 'italian', 'de' => 'german', 'es' => 'spanish-utf8', 'fr' => 'francais-utf8', 'ru' => 'russian-UTF8');
+$instLangCode = class_exists('MyExtras') ? MyExtras::langCode($modx->config['manager_language']) : 'en';
+$instLangFile = $modulePath . '/lang/' . (isset($instLangNames[$instLangCode]) ? $instLangNames[$instLangCode] : 'english') . '.inc.php';
 require_once(is_file($instLangFile) ? $instLangFile : $modulePath . '/lang/english.inc.php');
 
 // start session

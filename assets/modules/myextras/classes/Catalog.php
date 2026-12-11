@@ -65,6 +65,19 @@ class MyExtrasCatalog
             }
         }
 
+        // i messaggi prodotti da qui in poi finiscono nella cache condivisa: salvati come chiave + parametri
+        $wasDeferred = MyExtrasLang::$deferred;
+        MyExtrasLang::$deferred = true;
+        try {
+            return $this->fetchAndSave($previous);
+        } finally {
+            MyExtrasLang::$deferred = $wasDeferred;
+        }
+    }
+
+    private function fetchAndSave(array $previous)
+    {
+
         $errors = array();
         $packages = array();
         $sources = array();
@@ -281,7 +294,7 @@ class MyExtrasCatalog
             'result'     => true,
             'categories' => array_merge($categories, array_values($cats)),
             'items'      => $items,
-            'errors'     => $data['errors'],
+            'errors'     => array_map(array('MyExtrasLang', 'render'), $data['errors']),
             'updated'    => date('d/m/Y H:i', (int)$data['updated']),
             'cached'     => !empty($data['cached']),
         );

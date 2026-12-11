@@ -293,14 +293,32 @@ class MyExtras
         return '<li>' . implode('</li><li>', $rows) . '</li>';
     }
 
+    /**
+     * Lingua del manager → codice del file in lang/.
+     * Evo 1.4 usa nomi ("italian", "russian-UTF8"), Evo 3 codici ("it", "ru").
+     */
+    public static function langCode($lang)
+    {
+        $lang = strtolower(trim((string)$lang));
+        $map = array(
+            'english' => 'en', 'english-british' => 'en', 'italian' => 'it', 'german' => 'de',
+            'spanish' => 'es', 'spanish-utf8' => 'es', 'francais' => 'fr', 'francais-utf8' => 'fr',
+            'nederlands' => 'nl', 'nederlands-utf8' => 'nl', 'russian' => 'ru', 'russian-utf8' => 'ru',
+            'ukrainian' => 'uk',
+        );
+        if (isset($map[$lang])) {
+            return $map[$lang];
+        }
+        return preg_match('/^([a-z]{2})(?:[-_]|$)/', $lang, $m) ? $m[1] : 'en';
+    }
+
     private function loadLang()
     {
         $_Lang = array();
-        include MYX_PATH . 'lang/english.php';
-        $lang = isset($this->modx->config['manager_language']) ? $this->modx->config['manager_language'] : 'english';
-        $file = MYX_PATH . 'lang/' . basename($lang) . '.php';
-        if ($lang !== 'english' && is_file($file)) {
-            include $file; // sovrascrive solo le chiavi tradotte
+        include MYX_PATH . 'lang/en.php';
+        $code = self::langCode(isset($this->modx->config['manager_language']) ? $this->modx->config['manager_language'] : 'en');
+        if ($code !== 'en' && is_file(MYX_PATH . 'lang/' . $code . '.php')) {
+            include MYX_PATH . 'lang/' . $code . '.php'; // sovrascrive le chiavi tradotte
         }
         $this->lang = $_Lang;
         MyExtrasLang::$s = $_Lang;

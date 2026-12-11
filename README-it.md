@@ -30,7 +30,8 @@ altri sviluppatori, e da **cataloghi JSON** pubblicati su un sito, e li installa
 - **Installazione più sicura** rispetto all'originale: il server scarica solo pacchetti presenti nel catalogo e
   copia nel sito solo le cartelle consentite ([dettagli](#sicurezza-differenze-dalloriginale)).
 - **Convive con Extras**: usa cartella, cache e GUID propri, quindi lo Store originale resta disponibile.
-- Interfaccia e messaggi in **italiano** e **inglese**, secondo la lingua del manager.
+- Interfaccia e messaggi in **italiano, inglese, tedesco, spagnolo, francese, olandese, russo e ucraino**, secondo
+  la lingua del manager (su Evolution 1.4 e 3.x). Le altre lingue usano l'inglese.
 
 ## Installazione
 
@@ -97,14 +98,18 @@ install/assets/modules/myextras.tpl   ← letto dall'installer (docblock @name, 
 
 | Campo | Significato |
 |---|---|
-| `type` | `snippet`, `plugin`, `module` → installazione veloce; `package` (pacchetto con più tipi di elementi) → installer con opzioni in una finestra. Senza manifest o senza `type` il repository compare come **Altro** e usa anch'esso l'installer con opzioni |
-| `name_in_evo` | Nome dell'elemento nel manager, usato per riconoscere versione installata e aggiornamenti (è accettato anche `name_in_modx`, il nome usato dallo Store originale) |
-| `element_type` | Per i `package`: tipo dell'elemento principale da controllare (`snippet`/`plugin`/`module`) |
+| `name` | Nome mostrato nello store. Se manca: il nome del repository |
+| `type` | Tipo di installazione: `snippet`, `plugin`, `module` → installazione veloce; `package` (pacchetto con più tipi di elementi) → installer con opzioni in una finestra. Se manca, l'extra compare come **Altro** e usa anch'esso l'installer con opzioni |
+| `name_in_evo` | Nome esatto dell'elemento nel manager, usato per riconoscere se l'extra è installato, con quale versione, e se c'è un aggiornamento. Se manca: `name`. È accettato anche `name_in_modx`, il nome usato dallo Store originale |
+| `category` | Categoria d'uso, testo libero: è il gruppo in cui l'extra compare nella colonna delle categorie. Per esempio le categorie di Extras: *Widgets*, *Resources*, *Users*, *Commerce*, *Gallery*, *Manager*, *Core*… Se manca, l'extra viene raggruppato per tipo (Snippet, Plugin, Moduli, Pacchetti, Altro) |
+| `description` | Descrizione breve. Se manca: la descrizione del repository su GitHub |
+| `author` | Autore. Se manca: il proprietario del repository |
 | `image` | Miniatura facoltativa: URL assoluto o percorso nel repository (vedi *Immagine dell'extra*). Senza immagine la scheda mostra l'avatar GitHub del proprietario |
-| `asset` | Nome (o pattern, es. `*-install.zip`) dell'asset da usare quando una release ne ha più di uno |
-| `version` | Versione da mostrare quando si usa il branch (repo senza release/tag) |
-| `hidden` | `true` per escludere il repository dallo store |
 | `favorite` | `true` per segnare l'extra come preferito su tutti i siti che usano il repository |
+| `hidden` | `true` per escludere il repository dallo store |
+| `asset` | Nome (o pattern, es. `*-install.zip`) dell'asset da usare quando una release ne ha più di uno |
+| `version` | Versione da mostrare quando si usa il branch principale (repository senza release né tag) |
+| `element_type` | Solo per i `package`, e non riguarda le categorie: indica il **tipo dell'elemento** (`snippet`, `plugin` o `module`) il cui nome è in `name_in_evo`, così il modulo può riconoscere la versione installata. Esempio: un pacchetto con uno snippet principale più chunk e TV → `"type": "package"`, `"element_type": "snippet"`, `"name_in_evo": "NomeSnippet"` |
 
 ### Immagine dell'extra
 
@@ -179,10 +184,19 @@ necessari e usa token diversi per siti diversi, così puoi revocarne uno senza t
 
 ## Catalogo JSON su un sito
 
-Esempio completo in `assets/modules/myextras/examples/packages.json`. Per ogni pacchetto: `id`, `title`,
-`type`, `name_in_evo`, `category`, `description`, `author`, `image`, `homepage`, `favorite` (facoltativo) e `versions`
-(`version`, `date`, `file`, `sha256` facoltativo). Nei cataloghi remoti `file` può essere relativo all'URL del
-catalogo; nei cataloghi locali deve essere un URL assoluto. Se è indicato `sha256`, lo ZIP scaricato viene verificato.
+Esempio completo in `assets/modules/myextras/examples/packages.json`. Il file contiene un elenco `packages`;
+per ogni pacchetto:
+
+| Campo | Significato |
+|---|---|
+| `id` | **Obbligatorio.** Identificativo univoco nel catalogo; è anche quello da usare in **Favorite extras** |
+| `title` | Nome mostrato nello store. Se manca: `id` |
+| `type`, `name_in_evo`, `element_type`, `category`, `description`, `author`, `image`, `favorite` | Come nel manifest `evo-extra.json` (vedi sopra). Qui `image` deve essere un URL assoluto |
+| `homepage` | Link mostrato nei dettagli dell'extra (repository o pagina del progetto) |
+| `versions` | **Obbligatorio.** Elenco delle versioni, dalla più recente: `version` (obbligatorio), `file` (obbligatorio, URL dello ZIP), `date` (`AAAA-MM-GG`, usata per l'ordinamento per data), `sha256` (facoltativo: se indicato, lo ZIP scaricato viene verificato) |
+
+Nei cataloghi remoti `file` può essere relativo all'URL del catalogo; nei cataloghi locali deve essere un URL
+assoluto.
 
 ## Sicurezza (differenze dall'originale)
 

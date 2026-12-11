@@ -30,7 +30,8 @@ server, it reads packages directly from **GitHub repositories**, yours or other 
 - **Safer installation** than the original: the server only downloads packages listed in the catalog and only
   copies the allowed folders to the site ([details](#security-differences-from-the-original)).
 - **Coexists with Extras**: it uses its own folder, cache and GUID, so the original Store stays available.
-- Interface and messages in **English** and **Italian**, following the manager language.
+- Interface and messages in **English, Italian, German, Spanish, French, Dutch, Russian and Ukrainian**, following
+  the manager language (on Evolution 1.4 and 3.x). Other languages fall back to English.
 
 ## Installation
 
@@ -98,14 +99,18 @@ install/assets/modules/myextras.tpl   ← read by the installer (docblock @name,
 
 | Field | Meaning |
 |---|---|
-| `type` | `snippet`, `plugin`, `module` → fast installation; `package` (package with several element types) → installer with options in a window. Without manifest or without `type` the repository is listed as **Other** and also uses the installer with options |
-| `name_in_evo` | Name of the element in the manager, used to detect the installed version and updates (`name_in_modx`, the name used by the original Store, is accepted too) |
-| `element_type` | For `package`: type of the main element to check (`snippet`/`plugin`/`module`) |
+| `name` | Name shown in the store. If missing: the repository name |
+| `type` | Installation type: `snippet`, `plugin`, `module` → fast installation; `package` (package with several element types) → installer with options in a window. If missing, the extra is listed as **Other** and also uses the installer with options |
+| `name_in_evo` | Exact name of the element in the manager, used to detect whether the extra is installed, which version, and whether there is an update. If missing: `name`. `name_in_modx`, the name used by the original Store, is accepted too |
+| `category` | Usage category, free text: the group the extra appears in, in the categories column. For example the Extras categories: *Widgets*, *Resources*, *Users*, *Commerce*, *Gallery*, *Manager*, *Core*… If missing, the extra is grouped by type (Snippets, Plugins, Modules, Packages, Other) |
+| `description` | Short description. If missing: the repository description on GitHub |
+| `author` | Author. If missing: the repository owner |
 | `image` | Optional thumbnail: absolute URL or path in the repository (see *Extra image*). Without an image the card shows the owner's GitHub avatar |
-| `asset` | Name (or pattern, e.g. `*-install.zip`) of the asset to use when a release has more than one |
-| `version` | Version shown when the branch is used (repository without releases/tags) |
-| `hidden` | `true` to exclude the repository from the store |
 | `favorite` | `true` to mark the extra as a favorite on every site that uses the repository |
+| `hidden` | `true` to exclude the repository from the store |
+| `asset` | Name (or pattern, e.g. `*-install.zip`) of the asset to use when a release has more than one |
+| `version` | Version shown when the default branch is used (repository without releases or tags) |
+| `element_type` | Only for `package`, and unrelated to categories: the **element type** (`snippet`, `plugin` or `module`) whose name is in `name_in_evo`, so that the module can detect the installed version. Example: a package with a main snippet plus chunks and TVs → `"type": "package"`, `"element_type": "snippet"`, `"name_in_evo": "SnippetName"` |
 
 ### Extra image
 
@@ -181,10 +186,18 @@ you need and use different tokens for different sites, so you can revoke one wit
 
 ## JSON catalog on a website
 
-Full example in `assets/modules/myextras/examples/packages.json`. For each package: `id`, `title`, `type`,
-`name_in_evo`, `category`, `description`, `author`, `image`, `homepage`, `favorite` (optional) and `versions`
-(`version`, `date`, `file`, optional `sha256`). In remote catalogs `file` can be relative to the catalog URL; in
-local catalogs it must be an absolute URL. If `sha256` is set, the downloaded ZIP is verified.
+Full example in `assets/modules/myextras/examples/packages.json`. The file contains a `packages` list; for each
+package:
+
+| Field | Meaning |
+|---|---|
+| `id` | **Required.** Unique identifier in the catalog; it is also the value to use in **Favorite extras** |
+| `title` | Name shown in the store. If missing: `id` |
+| `type`, `name_in_evo`, `element_type`, `category`, `description`, `author`, `image`, `favorite` | As in the `evo-extra.json` manifest (see above). Here `image` must be an absolute URL |
+| `homepage` | Link shown in the extra's details (repository or project page) |
+| `versions` | **Required.** List of versions, newest first: `version` (required), `file` (required, URL of the ZIP), `date` (`YYYY-MM-DD`, used when sorting by date), `sha256` (optional: if set, the downloaded ZIP is verified) |
+
+In remote catalogs `file` can be relative to the catalog URL; in local catalogs it must be an absolute URL.
 
 ## Security (differences from the original)
 
