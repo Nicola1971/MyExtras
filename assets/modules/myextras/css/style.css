@@ -573,3 +573,36 @@ progress#install_file_prg {
 #myx_fav_status { font-size: 12px; }
 #myx_fav_status .ok { color: #3c763d; }
 #myx_fav_status .ko { color: #a94442; }
+
+/* ---- MyExtras: stile distinto da Extras ---- */
+.myx { --myx-accent: #0e80cb; --myx-accent-soft: rgba(14, 128, 203, .09); }
+.myx.darkness { --myx-accent: #4fb0ee; --myx-accent-soft: rgba(79, 176, 238, .14); }
+
+.myx .pagetitle { margin: 0 25px 15px 20px; padding-bottom: 10px; border-bottom: 3px solid var(--myx-accent); }
+/* stessi margini dei contenuti sottostanti (riquadri a sinistra, schede a destra) */
+.myx #store_errors { margin: 0 25px 10px 20px !important; }
+.myx .pagetitle-icon i { color: var(--myx-accent); }
+.myx .myx-version {
+  display: inline-block; vertical-align: middle; margin-left: 6px; padding: 2px 9px;
+  font-size: 12px; font-weight: 600; line-height: 1.5; color: #fff; background: var(--myx-accent); border-radius: 10px;
+}
+
+.myx .sidebar2 .box { border-top: 3px solid var(--myx-accent); }
+.myx .sidebar2 .box h4 {
+  font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--myx-accent);
+}
+.myx .category_list ul { padding: 0; list-style: none; }
+.myx .category_list li { margin: 0 -15px; padding: 3px 15px 3px 12px; border-left: 3px solid transparent; }
+.myx .category_list li.active { background: var(--myx-accent-soft); border-left-color: var(--myx-accent); }
+.myx .category_list li.active > a { color: var(--myx-accent); }
+
+.myx .myx-list-head h2 { margin: 0 0 10px; font-size: 20px; font-weight: 400; line-height: 1.3; }
+.myx .myx-list-head h2 .fa { color: var(--myx-accent); margin-right: 4px; }
+.myx .myx-cat-count {
+  display: inline-block; vertical-align: middle; margin-left: 4px; padding: 1px 8px; font-size: 12px; font-weight: 600;
+  color: var(--myx-accent); background: var(--myx-accent-soft); border-radius: 10px;
+}
+
+.myx .catalog_item .item_content { border-top: 2px solid var(--myx-accent); }
+.myx .typesbadge { color: var(--myx-accent); }
+.myx.darkness .typesbadge { background: #2a2d35; border-color: #414449; }

@@ -15,13 +15,13 @@
     [+onManagerMainFrameHeaderHTMLBlock+]
 </head>
 
-<body class="[+body_class_name+]">
+<body class="myx [+body_class_name+]">
 <h1 class="pagetitle">
       <span class="pagetitle-icon">
-        <i class="fa fa-archive"></i>
+        <i class="[+module_icon+]"></i>
       </span>
     <span class="pagetitle-text">
-        [+store_name+] <span class="version">[+v+]</span>
+        [+store_name+] <span class="myx-version">v[+v+]</span>
       </span>
 </h1>
 <div id="store_errors" class="alert alert-warning" style="display:none;margin:0 15px 10px"></div>
@@ -33,7 +33,7 @@
             <div class="col-sm-3">
                 <div id="sidebar2" class="sidebar2">
                     <div class="box mh">
-                        <h4>[+category+]:</h4>
+                        <h4>[+category+]</h4>
                         <div class="category_list">
                         </div>
                         <div id="myx_fav_box" style="display:none;margin-top:10px">
@@ -42,7 +42,7 @@
                         </div>
                     </div>
                     <div class="box mh" style="[+upload_style+]">
-                        <h4>[+install_file+]:</h4>
+                        <h4>[+install_file+]</h4>
                         <form id="install_file_form" method="post" enctype="multipart/form-data">
                             <label>[+choose_file_msg+]
                                 <input type="file" id="install_file" name="install_file" value="">
@@ -56,7 +56,7 @@
                         <div id="install_file_resp"></div>
                     </div>
                     <div class="box mh">
-                        <h4>[+sources+]:</h4>
+                        <h4>[+sources+]</h4>
                         <ul class="store-sources">
                             [+sources_info+]
                         </ul>
@@ -73,6 +73,9 @@
             <!-- list col -->
             <div class="extras-list col-sm-9">
                 <div class="cont2">
+                    <div class="myx-list-head">
+                        <h2 id="myx_cat_title"><i class="fa fa-th"></i> <span class="myx-cat-name"></span> <span class="myx-cat-count"></span></h2>
+                    </div>
                     <div class="list-tools">
 
                         <div class="input-group">

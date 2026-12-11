@@ -45,6 +45,7 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
 | Parameter (Configuration tab) | Default | Description |
 |---|---|---|
 | Module title | MyExtras | Title shown in the module |
+| Module icon | fa fa-github | Icon shown next to the module title: Font Awesome classes, e.g. `fa fa-heart` |
 | GitHub users/organizations | Nicola1971 | GitHub users or organizations, comma separated |
 | Required GitHub topic | evo-extra | Topic required on repositories. **Empty** = all repositories that have an `evo-extra.json` (slower: reads the manifest of every repository) |
 | Extra repositories | | Additional repositories as `owner/repo` (included without topic filter; private ones too, with a token) |

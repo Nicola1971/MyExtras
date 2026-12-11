@@ -42,10 +42,10 @@ var MyX = {
             var saved = localStorage.getItem('myextras_sort');
             if (saved === 'name' || saved === 'date') { MyX.sort = saved; }
         } catch (e) {}
-        // stessa altezza del campo di ricerca, con qualsiasi tema del manager
+        // ricerca e ordinamento alti quanto i pulsanti della barra, con qualsiasi tema del manager
         var alignSort = function () {
-            var h = $('#store_search').outerHeight();
-            if (h) { $('#store_sort').outerHeight(h); }
+            var h = $('#hide-side').outerHeight() || $('#store_search').outerHeight();
+            if (h) { $('#store_search, #store_sort').outerHeight(h); }
         };
         alignSort();
         $(window).on('resize', alignSort);
@@ -187,6 +187,18 @@ var MyX = {
             var t = ($(this).find('h3').text() + ' ' + $(this).find('.descript').text()).toLowerCase();
             $(this).toggle(t.indexOf(val) >= 0);
         });
+        MyX.updateTitle();
+    },
+
+    /** Titolo della categoria selezionata sopra la ricerca, con il numero di extras visibili. */
+    updateTitle: function () {
+        var cur = MyX.current, title = '', icons = { all: 'fa-th', favorites: 'fa-star', updates: 'fa-refresh' };
+        $.each(MyX.categories, function (i, c) { if (c.id === cur) { title = c.title; } });
+        var n = $('.item_list .catalog_item').filter(function () { return $(this).css('display') !== 'none'; }).length;
+        var head = $('#myx_cat_title');
+        head.find('.fa').attr('class', 'fa ' + (icons[cur] || 'fa-folder-open'));
+        head.find('.myx-cat-name').text(title);
+        head.find('.myx-cat-count').text(n);
     },
 
     find: function (id) {

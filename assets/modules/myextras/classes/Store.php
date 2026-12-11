@@ -46,6 +46,9 @@ class MyExtras
         $copy = $list('copy_dirs');
         return array(
             'store_name'       => isset($p['store_name']) ? trim((string)$p['store_name']) : '',
+            // classi Font Awesome dell'icona nel titolo (solo lettere, cifre, spazi e trattini)
+            'module_icon'      => (isset($p['module_icon']) && preg_match('/^[a-z0-9 -]+$/i', trim((string)$p['module_icon'])))
+                ? trim((string)$p['module_icon']) : 'fa fa-github',
             'github_users'     => $users,
             'github_repos'     => $repos,
             'github_topic'     => isset($p['github_topic']) ? trim((string)$p['github_topic']) : 'evo-extra',
@@ -97,6 +100,7 @@ class MyExtras
             'manager_theme'  => $theme,
             'store_name'     => $this->cfg['store_name'] !== '' ? htmlspecialchars($this->cfg['store_name'], ENT_QUOTES, 'UTF-8') : $L['store_name'],
             'v'              => MYX_VERSION,
+            'module_icon'    => $this->cfg['module_icon'],
             'token'          => $this->token(),
             'evo_token'      => htmlspecialchars($this->evoCsrfToken(), ENT_QUOTES, 'UTF-8'),
             'lang_json'      => htmlspecialchars(json_encode($this->jsLang()), ENT_QUOTES, 'UTF-8'),
