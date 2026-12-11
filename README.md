@@ -42,25 +42,27 @@ Convive con lo Store originale (Extras): usa la cartella `assets/modules/myextra
 Struttura (la stessa degli extras Evo standard):
 
 ```
-evo-extra.json                      ← facoltativo, metadati per lo store
-assets/snippets/evotoc/…            ← copiato nel sito
-install/assets/snippets/evotoc.tpl  ← letto dall'installer (docblock @name, @version, @properties…)
+evo-extra.json                        ← facoltativo, metadati per lo store
+assets/modules/myextras/…             ← copiato nel sito
+install/assets/modules/myextras.tpl   ← letto dall'installer (docblock @name, @version, @properties…)
 ```
 
 1. Aggiungi al repository il topic `evo-extra` (o quello impostato in **Required GitHub topic**): campo *Topics* nelle impostazioni *About* del repository.
 2. Pubblica una **release** con tag `v1.2` o `1.2`. Se alla release è allegato un `.zip` viene usato quello,
    altrimenti lo ZIP generato da GitHub per il tag. Senza release vengono usati i tag.
-3. Facoltativo: `evo-extra.json` nella root del branch principale (esempio in `assets/modules/myextras/examples/`):
+3. Facoltativo: `evo-extra.json` nella root del branch principale. Questo è quello di MyExtras, con in più i campi
+   facoltativi `image` e `favorite` (esempio anche in `assets/modules/myextras/examples/evo-extra.json`):
 
 ```json
 {
-  "name": "evoTOC",
-  "type": "snippet",
-  "name_in_evo": "evoTOC",
-  "category": "Navigazione",
-  "description": "Indice dei contenuti automatico",
+  "name": "MyExtras",
+  "type": "module",
+  "name_in_evo": "MyExtras",
+  "category": "Manager",
+  "description": "Extras manager for GitHub repositories and JSON catalogs (fork of the Extras module)",
   "author": "Nicola Lambathakis",
-  "image": "docs/thumb.png"
+  "image": "docs/thumb.png",
+  "favorite": true
 }
 ```
 
