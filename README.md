@@ -1,11 +1,34 @@
-# MyExtras per Evolution CMS 1.4
+# MyExtras
 
-Fork del modulo **Extras/Store** di Evolution CMS 1.4 (Bumkaka & Dmi3yy) che installa gli extras da
-**repository GitHub** (di uno o più utenti/organizzazioni, o da un elenco di repository) e/o da
-**cataloghi JSON** pubblicati su un sito, invece che dal server `extras.evo.im`.
+**Gestore di extras per Evolution CMS 1.4.x e 3.x\***
 
-Convive con lo Store originale (Extras): usa la cartella `assets/modules/myextras/`, la cache
-`assets/cache/myextras/` e un proprio GUID.
+MyExtras è un fork del modulo **Extras** (Store) di Evolution CMS, di Bumkaka & Dmi3yy, pensato per gli
+sviluppatori che installano spesso i propri extras, o extras che non sono presenti nel catalogo ufficiale.
+Invece di usare il server `extras.evo.im`, legge i pacchetti direttamente dai **repository GitHub**, tuoi o di
+altri sviluppatori, e da **cataloghi JSON** pubblicati su un sito, e li installa con lo stesso installer di Extras.
+
+\* Il supporto per Evolution 3.x è sperimentale: vedi [Evolution 3.x](#evolution-3x-sperimentale).
+
+## Funzionalità principali
+
+- **I tuoi repository GitHub**: mostra i repository di uno o più utenti o organizzazioni, filtrati per topic, con
+  le versioni prese da release e tag. Un piccolo manifest facoltativo (`evo-extra.json`) indica tipo, nome,
+  categoria e immagine ([dettagli](#preparare-un-repository-github)).
+- **Repository di altri sviluppatori**: basta indicarli come `owner/repo`, anche senza topic né manifest.
+- **Repository privati**, con un token GitHub in sola lettura ([dettagli](#repository-privati)).
+- **Cataloghi JSON** su un sito o in un file del sito, con verifica SHA-256 facoltativa degli ZIP
+  ([dettagli](#catalogo-json-su-un-sito)).
+- **Preferiti**: gli extras che usi in ogni progetto, con una categoria dedicata e l'installazione in un solo clic
+  di quelli che mancano ([dettagli](#preferiti)).
+- **Aggiornamenti**: riconosce gli extras già installati e la loro versione, e raccoglie in una categoria quelli
+  per cui esiste una versione più recente.
+- **Catalogo veloce**: si apre subito dalla cache e si aggiorna in secondo piano; rispetta i limiti dell'API GitHub
+  ([dettagli](#limite-di-richieste-github-e-token)).
+- **Ricerca e ordinamento** per nome o per data dell'ultima release.
+- **Installazione più sicura** rispetto all'originale: il server scarica solo pacchetti presenti nel catalogo e
+  copia nel sito solo le cartelle consentite ([dettagli](#sicurezza-differenze-dalloriginale)).
+- **Convive con Extras**: usa cartella, cache e GUID propri, quindi lo Store originale resta disponibile.
+- Interfaccia e messaggi in **italiano** e **inglese**, secondo la lingua del manager.
 
 ## Installazione
 
