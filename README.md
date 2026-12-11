@@ -61,7 +61,7 @@ install/assets/modules/myextras.tpl   ← letto dall'installer (docblock @name, 
   "category": "Manager",
   "description": "Extras manager for GitHub repositories and JSON catalogs (fork of the Extras module)",
   "author": "Nicola Lambathakis",
-  "image": "docs/thumb.png",
+  "image": "assets/modules/myextras/thumb.webp",
   "favorite": true
 }
 ```
@@ -71,11 +71,27 @@ install/assets/modules/myextras.tpl   ← letto dall'installer (docblock @name, 
 | `type` | `snippet`, `plugin`, `module` → installazione veloce; `package` (pacchetto con più tipi di elementi) → installer con opzioni in una finestra. Senza manifest o senza `type` il repository compare come **Other** e usa anch'esso l'installer con opzioni |
 | `name_in_evo` | Nome dell'elemento nel manager, usato per riconoscere versione installata e aggiornamenti (è accettato anche `name_in_modx`, il nome usato dallo Store originale) |
 | `element_type` | Per i `package`: tipo dell'elemento principale da controllare (`snippet`/`plugin`/`module`) |
-| `image` | URL assoluto o percorso nel repository |
+| `image` | Miniatura facoltativa: URL assoluto o percorso nel repository (vedi *Immagine dell'extra*). Senza immagine la scheda mostra l'avatar GitHub del proprietario |
 | `asset` | Nome (o pattern, es. `*-install.zip`) dell'asset da usare quando una release ne ha più di uno |
 | `version` | Versione da mostrare quando si usa il branch (repo senza release/tag) |
 | `hidden` | `true` per escludere il repository dallo store |
 | `favorite` | `true` per segnare l'extra come preferito su tutti i siti che usano il repository |
+
+### Immagine dell'extra
+
+L'immagine è facoltativa. Se la usi, mettila nella cartella dell'extra dentro `assets/`, per esempio
+`assets/modules/nomeextra/thumb.webp`, `assets/snippets/nomeextra/thumb.webp` o
+`assets/plugins/nomeextra/thumb.webp`, e indica quel percorso in `image`.
+
+- Il percorso relativo viene trasformato nell'indirizzo `raw.githubusercontent.com` del branch principale,
+  quindi l'immagine deve essere presente sul branch principale.
+- Viene installata insieme all'extra, ma resta nella sua cartella: nessuna cartella nuova nella root del sito,
+  con MyExtras come con lo Store originale. Lo Store originale invece copia nella root del sito cartelle come
+  `docs/`: per questo è meglio non tenere l'immagine lì.
+- Formati: quelli supportati dal browser (PNG, JPG, GIF, WebP, AVIF). WebP è il più leggero. Conviene usare la
+  stessa proporzione per tutti gli extras (per esempio 600×300 px) e restare sotto i 50–80 KB.
+- **Repository privati**: il browser non può leggere l'immagine da `raw` senza token, quindi indica un URL
+  assoluto pubblico, per esempio un'immagine sul tuo sito.
 
 La versione installata viene letta, come nello Store originale, dal `<strong>x.y</strong>` all'inizio della
 descrizione dell'elemento (l'installer lo scrive dal `@version` del `.tpl`). Il confronto usa `version_compare`
