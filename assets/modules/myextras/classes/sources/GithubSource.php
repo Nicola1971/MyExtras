@@ -26,6 +26,8 @@ class MyExtrasGithubSource
 
     private $includePrivate;
     private $favoriteTopic;
+    /** Aggiornamento manuale: parametro "myx" sui manifest letti da raw.githubusercontent.com (cache CDN ~5 min) */
+    public $cacheBust = false;
 
     public function __construct(MyExtrasHttp $http, array $users, array $repos, $topic, $includeBranches, $maxVersions = 10, $includePrivate = false, $favoriteTopic = '')
     {
@@ -203,7 +205,7 @@ class MyExtrasGithubSource
                 . '?ref=' . rawurlencode($branch), 'application/vnd.github.raw');
         } else {
             $body = $this->http->get(self::$raw . '/' . $this->path($full) . '/'
-                . rawurlencode($branch) . '/' . self::MANIFEST, 'text/plain');
+                . rawurlencode($branch) . '/' . self::MANIFEST . ($this->cacheBust ? '?myx=' . time() : ''), 'text/plain');
         }
         if ($body === null) {
             return $this->http->lastCode == 404 ? array() : null;
@@ -447,6 +449,17 @@ class MyExtrasGithubSource
             return !empty($v);
         }
         return !in_array(strtolower(trim((string)$v)), array('', '0', 'false', 'no', 'off', 'n'), true);
+    }
+
+    /** Aggiunge il parametro "myx" (anti-cache) a un URL, con ? o & secondo il caso. */
+    public static function bustUrl($url)
+    {
+        $hash = '';
+        if (($p = strpos($url, '#')) !== false) {
+            $hash = substr($url, $p);
+            $url = substr($url, 0, $p);
+        }
+        return $url . (strpos($url, '?') === false ? '?' : '&') . 'myx=' . time() . $hash;
     }
 
     public static function cleanVersion($v)

@@ -69,13 +69,14 @@ class MyExtrasCatalog
         $wasDeferred = MyExtrasLang::$deferred;
         MyExtrasLang::$deferred = true;
         try {
-            return $this->fetchAndSave($previous);
+            return $this->fetchAndSave($previous, (bool)$refresh);
         } finally {
             MyExtrasLang::$deferred = $wasDeferred;
         }
     }
 
-    private function fetchAndSave(array $previous)
+    /** @param bool $bust aggiornamento manuale: scavalca le cache intermedie (CDN, cache del sito del catalogo) */
+    private function fetchAndSave(array $previous, $bust = false)
     {
 
         $errors = array();
@@ -92,7 +93,7 @@ class MyExtrasCatalog
             }
         }
         if (!empty($this->cfg['github_users']) || !empty($repos) || !empty($this->cfg['show_private'])) {
-            $sources[] = new MyExtrasGithubSource(
+            $gh = new MyExtrasGithubSource(
                 $this->http,
                 $this->cfg['github_users'],
                 $repos,
@@ -102,9 +103,13 @@ class MyExtrasCatalog
                 !empty($this->cfg['show_private']),
                 isset($this->cfg['favorite_topic']) ? $this->cfg['favorite_topic'] : ''
             );
+            $gh->cacheBust = $bust;
+            $sources[] = $gh;
         }
         foreach ($this->cfg['json_sources'] as $i => $loc) {
-            $sources[] = new MyExtrasJsonSource($this->http, $loc, $i + 1);
+            $js = new MyExtrasJsonSource($this->http, $loc, $i + 1);
+            $js->cacheBust = $bust;
+            $sources[] = $js;
         }
         if (empty($sources)) {
             $errors[] = MyExtrasLang::t('err_no_sources');

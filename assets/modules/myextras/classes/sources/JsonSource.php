@@ -29,6 +29,8 @@ class MyExtrasJsonSource
     private $http;
     private $location;
     private $index;
+    /** Aggiornamento manuale: parametro "myx" sull'URL del catalogo per scavalcare le cache del sito / CDN */
+    public $cacheBust = false;
 
     public function __construct(MyExtrasHttp $http, $location, $index)
     {
@@ -41,7 +43,7 @@ class MyExtrasJsonSource
     {
         $isRemote = (bool)preg_match('#^https?://#i', $this->location);
         if ($isRemote) {
-            $body = $this->http->get($this->location, 'application/json');
+            $body = $this->http->get($this->cacheBust ? MyExtrasGithubSource::bustUrl($this->location) : $this->location, 'application/json');
             if ($body === null) {
                 $errors[] = MyExtrasLang::t('err_catalog', $this->location, $this->http->describeError());
                 return null;

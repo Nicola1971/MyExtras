@@ -56,6 +56,7 @@ var MyX = {
         });
 
         $('.category_list').on('click', 'a', function () {
+            MyX.closeModal();
             MyX.current = $(this).attr('data-id');
             $('.category_list li').removeClass('active');
             $(this).closest('li').addClass('active');
@@ -165,6 +166,7 @@ var MyX = {
     },
 
     renderList: function () {
+        MyX.closeModal();
         var tpl = $('#tpl_list').html(), html = '', cur = MyX.current;
         $.each(MyX.sorted(), function (i, it) {
             if (cur !== 'all' && !(cur === 'updates' && it.cls === 'pack_update') && !(cur === 'favorites' && it.favorite) && !(cur === 'featured' && it.featured) && it.cat !== cur) { return; }
@@ -210,22 +212,52 @@ var MyX = {
         return null;
     },
 
+    /** Finestra dei dettagli, propria del modulo (si chiude con ×, clic fuori, Esc o cambiando categoria). */
     more: function (id) {
         var it = MyX.find(id), L = MyX.L, e = MyX.esc;
         if (!it) { return; }
-        var html = '<h2>' + e(it.title) + ' ' + e(it.version) + '</h2><h3>' + e(MyX.typeLabel(it.type)) + '</h3>'
-            + '<p>' + e(it.description) + '</p>'
-            + '<p><span class="fa fa-refresh"></span> ' + e(L.version) + ': <strong>' + e(it.version) + '</strong><br>'
-            + '<span class="fa fa-clock-o"></span> ' + e(L.date) + ': <strong>' + e(it.date_display || it.date) + '</strong><br>'
-            + '<span class="fa fa-user"></span> ' + e(L.author) + ': <strong>' + e(it.author) + '</strong>'
-            + (it.downloads !== '' ? '<br><span class="fa fa-download"></span> ' + e(L.downloads) + ': <strong>' + e(it.downloads) + '</strong>' : '')
-            + '</p>'
-            + (it.homepage ? '<p><a href="' + e(it.homepage) + '" target="_blank" rel="noopener">' + e(L.homepage) + '</a></p>' : '');
-        if (window.parent && window.parent.modx && window.parent.modx.popup) {
-            window.parent.modx.popup({ content: html, type: 'default', width: '420px', height: '420px', hide: 0, hover: 0, overlay: 0, overlayclose: 1 });
-        } else {
-            $.fancybox.open({ content: '<div style="max-width:420px">' + html + '</div>' });
+        MyX.closeModal();
+        var src = String(it.source || ''), srcHtml = '';
+        if (src.indexOf('github:') === 0) {
+            srcHtml = '<i class="fa fa-github"></i> GitHub · ' + e(src.substr(7));
+        } else if (src.indexOf('json:') === 0) {
+            var loc = src.substr(5), host = loc.replace(/^https?:\/\//i, '').split('/')[0];
+            srcHtml = '<i class="fa fa-file-code-o"></i> JSON · ' + e(/^https?:/i.test(loc) ? host : loc);
         }
+        var row = function (icon, label, value) {
+            return value === '' || value === undefined || value === null ? ''
+                : '<li><i class="fa ' + icon + '"></i><span>' + e(label) + '</span><strong>' + e(value) + '</strong></li>';
+        };
+        var badges = '<span class="myx-modal-type">' + e(MyX.typeLabel(it.type)) + '</span>'
+            + (it.favorite ? ' <span class="myx-modal-flag myx-modal-fav"><i class="fa fa-star"></i> ' + e(L.favorites) + '</span>' : '')
+            + (it.featured ? ' <span class="myx-modal-flag myx-modal-feat"><i class="fa fa-certificate"></i> ' + e(L.featured) + '</span>' : '');
+        var html = '<div class="myx-modal-overlay"><div class="myx-modal" role="dialog" aria-modal="true" aria-labelledby="myx_modal_title">'
+            + '<button type="button" class="myx-modal-close" title="' + e(L.close) + '" aria-label="' + e(L.close) + '">&times;</button>'
+            + '<div class="myx-modal-head">'
+            + (it.image ? '<img class="myx-modal-thumb" src="' + e(it.image) + '" alt="">' : '')
+            + '<h2 id="myx_modal_title">' + e(it.title) + ' <span class="myx-version">v' + e(it.version) + '</span></h2>'
+            + '<div class="myx-modal-badges">' + badges + '</div></div>'
+            + (it.description ? '<p class="myx-modal-desc">' + e(it.description) + '</p>' : '')
+            + '<ul class="myx-modal-meta">'
+            + row('fa-refresh', L.version, it.version)
+            + row('fa-check-circle', L.installed_version, it.current_version || '')
+            + row('fa-clock-o', L.date, it.date_display || it.date)
+            + row('fa-user', L.author, it.author)
+            + row('fa-download', L.downloads, it.downloads)
+            + (srcHtml ? '<li><i class="fa fa-database"></i><span>' + e(L.source) + '</span><strong>' + srcHtml + '</strong></li>' : '')
+            + '</ul>'
+            + (it.homepage ? '<div class="myx-modal-foot"><a class="btn btn-secondary" href="' + e(it.homepage) + '" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> ' + e(L.homepage) + '</a></div>' : '')
+            + '</div></div>';
+        var m = $(html).appendTo('body');
+        m.find('.myx-modal-thumb').on('error', function () { $(this).remove(); });
+        m.on('click', function (ev) { if (ev.target === this) { MyX.closeModal(); } });
+        m.find('.myx-modal-close').on('click', MyX.closeModal).focus();
+        $(document).on('keydown.myxmodal', function (ev) { if (ev.keyCode === 27) { MyX.closeModal(); } });
+    },
+
+    closeModal: function () {
+        $('.myx-modal-overlay').remove();
+        $(document).off('keydown.myxmodal');
     },
 
     isFull: function (it) {
