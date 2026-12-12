@@ -21,13 +21,8 @@ require_once($modulePath."/functions.php");
 
 $_lang = array();
 $_params = array();
-$lang = $modx->config['manager_language'];
-if (file_exists($modulePath.'/lang/'.$lang.'.inc.php')){
-	include_once($modulePath.'/lang/'.$lang.'.inc.php');
-
-} else {
-	include_once($modulePath.'/lang/english.inc.php');
-}
+$lang = myextras_installer_lang($modulePath, isset($modx->config['manager_language']) ? $modx->config['manager_language'] : '');
+include_once($modulePath.'/lang/'.$lang.'.inc.php');
 include_once(MODX_BASE_PATH."assets/cache/siteManager.php");
 require_once(MGR.'/includes/version.inc.php');
 
@@ -55,18 +50,52 @@ $isPostBack = (count($_POST));
 $action= isset ($_GET['action']) ? trim(strip_tags($_GET['action'])) : 'load';
 
 ob_start();
+// tema: cookie del pulsante del manager, poi impostazione di sistema; lo script copia poi la classe dalla
+// pagina del modulo che apre la finestra (vale anche se il tema è stato cambiato senza ricaricare)
+$myxModes = array(1 => 'lightness', 2 => 'light', 3 => 'dark', 4 => 'darkness');
+$myxMode = isset($_COOKIE['MODX_themeMode']) ? (int)$_COOKIE['MODX_themeMode'] : 0;
+if (!isset($myxModes[$myxMode])) {
+    $myxMode = isset($modx->config['manager_theme_mode']) ? (int)$modx->config['manager_theme_mode'] : 0;
+}
+$myxDark = $myxMode === 4;
+$myxVer = defined('MYX_VERSION') ? MYX_VERSION : @filemtime($modulePath.'/style.css');
 echo '<!DOCTYPE html>
 <html><head><title>Install</title>
-<meta http-equiv="Content-Type" content="text/html; charset="utf-8" />
-<link rel="stylesheet" href="'.$modx->config['site_url'].'assets/modules/myextras/installer/style.css" type="text/css" media="screen" /></head>
-<body><div id="contentarea"><div class="container_12"><br>';
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="'.$modx->config['site_url'].'assets/modules/myextras/installer/style.css?v='.urlencode((string)$myxVer).'" type="text/css" media="screen" /></head>
+<body class="myx-inst'.($myxDark ? ' darkness' : '').'">
+<script>try { (function (b, p) { if (!p || p === b) { return; } if (p.classList.contains("darkness")) { b.classList.add("darkness"); } else { b.classList.remove("darkness"); } })(document.body, window.parent.document.body); } catch (e) {}</script>
+<div id="contentarea"><div class="myx-inst-wrap">';
 
 
 if (!@include ($modulePath.'/action.' . $action . '.php')) {
     die ('Invalid install action attempted. [action=' . $action . ']');
 }
 
-echo "</div><!-- // content --></div><!-- // contentarea --><br /></body></html>";
+echo "</div><!-- // content --></div><!-- // contentarea --></body></html>";
 ob_end_flush();
 
-?>
+/**
+ * File di lingua dell'installer per la lingua del manager: nomi della 1.4 (italian, russian-UTF8, spanish-utf8…),
+ * con o senza il suffisso -utf8, e codici della 3.x (it, ru…). In mancanza: english.
+ */
+function myextras_installer_lang($dir, $lang)
+{
+    $lang = trim((string)$lang);
+    $map = array('en' => 'english', 'it' => 'italian', 'de' => 'german', 'es' => 'spanish-utf8',
+        'fr' => 'francais-utf8', 'ru' => 'russian-UTF8', 'bg' => 'bulgarian', 'cs' => 'czech', 'da' => 'danish',
+        'fi' => 'finnish-utf8', 'he' => 'hebrew', 'ja' => 'japanese-utf8', 'nb' => 'norwegian', 'no' => 'norwegian',
+        'fa' => 'persian', 'pl' => 'polish-utf8', 'pt' => 'portuguese-br', 'pt-br' => 'portuguese-br', 'sv' => 'svenska');
+    $base = preg_replace('/-utf-?8$/i', '', $lang);
+    $try = array($lang, $base, $base . '-utf8', $base . '-UTF8');
+    $short = strtolower(substr($lang, 0, 5));
+    if (isset($map[$short])) { $try[] = $map[$short]; }
+    if (isset($map[substr($short, 0, 2)])) { $try[] = $map[substr($short, 0, 2)]; }
+    foreach ($try as $l) {
+        if ($l !== '' && preg_match('/^[a-zA-Z0-9_-]+$/', $l) && is_file($dir . '/lang/' . $l . '.inc.php')) {
+            return $l;
+        }
+    }
+    return 'english';
+}

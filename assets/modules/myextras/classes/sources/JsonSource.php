@@ -31,6 +31,7 @@ class MyExtrasJsonSource
     private $index;
     /** Aggiornamento manuale: parametro "myx" sull'URL del catalogo per scavalcare le cache del sito / CDN */
     public $cacheBust = false;
+    public $notices = array();
 
     public function __construct(MyExtrasHttp $http, $location, $index)
     {

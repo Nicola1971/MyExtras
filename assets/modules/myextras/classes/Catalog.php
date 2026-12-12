@@ -115,8 +115,12 @@ class MyExtrasCatalog
             $errors[] = MyExtrasLang::t('err_no_sources');
         }
 
+        $notices = array();
         foreach ($sources as $src) {
             $list = $src->fetch($errors, $previous);
+            if (!empty($src->notices)) {
+                $notices = array_merge($notices, $src->notices);
+            }
             if ($list === null) {
                 // sorgente irraggiungibile: conserva i pacchetti che aveva in cache
                 $prefix = $src instanceof MyExtrasGithubSource ? 'github:' : 'json:';
@@ -150,6 +154,7 @@ class MyExtrasCatalog
             'updated'       => time(),
             'packages'      => array_values($packages),
             'errors'        => array_values(array_unique($errors)),
+            'notices'       => array_values(array_unique($notices)), // mostrati con gli errori, senza error_ttl
             'limited_until' => $this->http->limitedUntil,
         );
         if (!is_dir(dirname($this->cacheFile))) {
@@ -263,6 +268,7 @@ class MyExtrasCatalog
                 'author'          => $p['author'],
                 'homepage'        => $p['homepage'],
                 'image'           => $p['image'],
+                'avatar'          => isset($p['avatar']) && $p['avatar'] !== $p['image'] ? $p['avatar'] : '',
                 'downloads'       => $p['downloads'],
                 'version'         => $latest,
                 'date'            => $p['versions'][0]['date'],
@@ -310,7 +316,8 @@ class MyExtrasCatalog
             'result'     => true,
             'categories' => array_merge($categories, array_values($cats)),
             'items'      => $items,
-            'errors'     => array_map(array('MyExtrasLang', 'render'), $data['errors']),
+            'errors'     => array_map(array('MyExtrasLang', 'render'),
+                array_merge($data['errors'], isset($data['notices']) ? $data['notices'] : array())),
             'updated'    => (int)$data['updated'], // timestamp: formattato da MyExtras::formatDate()
             'cached'     => !empty($data['cached']),
         );

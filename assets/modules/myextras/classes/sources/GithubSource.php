@@ -28,6 +28,8 @@ class MyExtrasGithubSource
     private $favoriteTopic;
     /** Aggiornamento manuale: parametro "myx" sui manifest letti da raw.githubusercontent.com (cache CDN ~5 min) */
     public $cacheBust = false;
+    /** Avvisi che non accorciano la durata della cache (es. repository indicato senza versioni) */
+    public $notices = array();
 
     public function __construct(MyExtrasHttp $http, array $users, array $repos, $topic, $includeBranches, $maxVersions = 10, $includePrivate = false, $favoriteTopic = '')
     {
@@ -128,13 +130,16 @@ class MyExtrasGithubSource
             return null;
         }
 
+        // repository indicati esplicitamente (Extra repositories, preferiti owner/repo): se vengono scartati lo si dice
+        $explicitRepos = array_map('strtolower', $this->repos);
         $packages = array();
         foreach ($repoInfos as $entry) {
             if (isset($entry['stale'])) {
                 $packages[] = $entry['stale'];
                 continue;
             }
-            $pkg = $this->buildPackage($entry['info'], $entry['needManifest'], $errors);
+            $explicit = in_array(strtolower($entry['info']['full_name']), $explicitRepos, true);
+            $pkg = $this->buildPackage($entry['info'], $entry['needManifest'], $errors, $explicit);
             if ($pkg === null) {
                 $id = self::makeId($entry['info']['full_name']);
                 if (isset($previous[$id])) {
@@ -217,7 +222,7 @@ class MyExtrasGithubSource
     /**
      * @return array|false|null  array = pacchetto; false = da escludere; null = errore (usa cache)
      */
-    private function buildPackage(array $r, $needManifest, array &$errors)
+    private function buildPackage(array $r, $needManifest, array &$errors, $explicit = false)
     {
         $full = $r['full_name'];
         $branch = isset($r['default_branch']) ? $r['default_branch'] : 'main';
@@ -312,6 +317,9 @@ class MyExtrasGithubSource
         }
 
         if (empty($versions)) {
+            if ($explicit) {
+                $this->notices[] = 'GitHub (' . $full . '): ' . MyExtrasLang::t('notice_no_versions');
+            }
             return false;
         }
         $versions = array_slice($versions, 0, $this->maxVersions);
@@ -341,6 +349,8 @@ class MyExtrasGithubSource
             'author'       => isset($manifest['author']) ? (string)$manifest['author'] : $r['owner']['login'],
             'homepage'     => $r['html_url'],
             'image'        => $image,
+            // ripiego se l'immagine del manifest non si carica nel browser
+            'avatar'       => isset($r['owner']['avatar_url']) ? (string)$r['owner']['avatar_url'] : '',
             'downloads'    => $downloads ?: '',
             'stars'        => (int)$r['stargazers_count'],
             'key'          => $full,

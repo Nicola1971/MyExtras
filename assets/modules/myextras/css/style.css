@@ -665,3 +665,15 @@ progress#install_file_prg {
 }
 .myx-modal .myx-modal-close { background: transparent !important; color: #888 !important; }
 .myx-modal .myx-modal-close:hover, .myx-modal .myx-modal-close:focus { background: var(--myx-accent-soft) !important; color: var(--myx-accent) !important; }
+/* finestra dell'installer con opzioni (fancybox): senza cornice bianca, angoli come la finestra dei dettagli */
+.fancybox-skin { border-radius: 4px !important; }
+body.darkness .fancybox-skin { background: #262a30 !important; }
+/* X di chiusura dentro la finestra (in origine sporge fuori dall'angolo), come quella della finestra dei dettagli;
+   a 26px dal bordo per non coprire la barra di scorrimento dell'iframe */
+.fancybox-close {
+  top: 14px !important; right: 26px !important; width: 36px !important; height: 36px !important;
+  border-radius: 50%; background: transparent none !important;
+  color: #888; font: 300 30px/34px Arial, sans-serif; text-align: center; text-decoration: none !important;
+}
+.fancybox-close::before { content: "\00d7"; }
+.fancybox-close:hover, .fancybox-close:focus { background: var(--myx-accent-soft) !important; color: var(--myx-accent); }

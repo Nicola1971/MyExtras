@@ -1,180 +1,111 @@
-
-
-<form name="install" id="install_form" action="?action=install" method="post">
-  <div>
-    <input type="hidden" value="1" name="options_selected" />
-  </div>
-
 <?php
-
 if( ! defined('IN_MANAGER_MODE') || IN_MANAGER_MODE !== true || ! $modx->hasPermission('exec_module')) {
     die('<b>INCLUDE_ORDERING_ERROR</b><br /><br />Please use the EVO Content Manager instead of accessing this file directly.');
 }
+
+// MyExtras 1.5.6: pagina delle opzioni ridisegnata. Nomi dei campi e logica di selezione invariati rispetto
+// all'installer originale di Extras (template[], tv[], chunk[], module[], plugin[], snippet[], installdata).
 
 # load setup information file
 $setupPath = $modulePath;
 include "{$setupPath}/setup.info.php";
 
-echo "<h2>" . $_lang['optional_items'] . "</h2><p>" . $_lang['optional_items_note'] . "</p>";
-
-if (is_file( MODX_BASE_PATH . 'assets/cache/myextras/install/install/setup.data.sql')) {
-$chk = isset ($_POST['installdata']) && $_POST['installdata'] == "1" ? 'checked="checked"' : "";
-echo '<img src="/assets/modules/myextras/installer/img/sample_site.png" class="options" alt="Sample Data" />';
-echo "<h3>" . $_lang['sample_web_site'] . "</h3>";
-echo "<p><input type=\"checkbox\" name=\"installdata\" id=\"installdata_field\" value=\"1\" $chk />&nbsp;<label for=\"installdata_field\" >" . $_lang['install_overwrite'] . " <span class=\"comname\" >" . $_lang['sample_web_site'] . "</span></label></p><p><em style='color:red;'>&nbsp;" . $_lang['sample_web_site_note'] . "</em></p><hr />";
-}
-
-// toggle options
-echo "<h4>" . $_lang['checkbox_select_options'] . "</h4>
-    <p class=\"actions\"><a id=\"toggle_check_all\" href=\"#\">" . $_lang['all'] . "</a> <a id=\"toggle_check_none\" href=\"#\">" . $_lang['none'] . "</a> <a id=\"toggle_check_toggle\" href=\"#\">" . $_lang['toggle'] . "</a></p>
-    <br class=\"clear\" />
-    <div id=\"installChoices\">";
-
 $options_selected = isset ($_POST['options_selected']);
 
-// display templates
-$templates = isset ($_POST['template']) ? $_POST['template'] : array ();
-$limit = count($moduleTemplates);
-if ($limit > 0) {
-    $tplOutput = '';
-    for ($i = 0; $i < $limit; $i++) {
-        $class = !in_array('sample', $moduleTemplates[$i][6]) ? 'toggle' : 'toggle demo';
-        $chk = in_array($i, $templates) || (!$options_selected) ? 'checked="checked"' : "";
-        $tplOutput .= "<input type=\"checkbox\" name=\"template[]\" value=\"$i\" class=\"{$class}\" $chk />" . $_lang['install_update'] . " <span class=\"comname\">" . $moduleTemplates[$i][0] . "</span> - " . $moduleTemplates[$i][1] . "<hr />\n";
+/**
+ * Una sezione dell'elenco: titolo con il numero di elementi, una riga cliccabile per elemento.
+ * $descIdx = indice della descrizione, $sampleIdx = indice dell'elenco "installset" (contenuti d'esempio).
+ */
+function myx_inst_section($title, $field, array $items, $descIdx, $sampleIdx, $optionsSelected)
+{
+    if (empty($items)) {
+        return '';
     }
-    if($tplOutput !== '') {
-        echo "<h3>" . $_lang['templates'] . "</h3><br />";
-        echo $tplOutput;
+    $posted = isset($_POST[$field]) ? (array)$_POST[$field] : array();
+    $rows = '';
+    // in ordine di nome; il valore resta l'indice originale, che instprocessor.php usa per trovare l'elemento
+    $items = array_values($items);
+    uasort($items, function ($a, $b) { return strnatcasecmp((string)$a[0], (string)$b[0]); });
+    foreach ($items as $i => $it) {
+        $sample = isset($it[$sampleIdx]) && in_array('sample', (array)$it[$sampleIdx]);
+        $chk = (in_array($i, $posted) || !$optionsSelected) ? ' checked="checked"' : '';
+        $desc = isset($it[$descIdx]) ? trim((string)$it[$descIdx]) : '';
+        $rows .= '<label class="myx-opt">'
+            . '<input type="checkbox" name="' . $field . '[]" value="' . $i . '" class="toggle' . ($sample ? ' demo' : '') . '"' . $chk . ' />'
+            . '<span class="myx-opt-text"><span class="myx-opt-name">' . htmlspecialchars((string)$it[0], ENT_QUOTES, 'UTF-8') . '</span>'
+            . ($desc !== '' ? '<span class="myx-opt-desc">' . $desc . '</span>' : '')
+            . '</span></label>' . "\n";
     }
+    return '<section class="myx-sect"><h3>' . $title . ' <span class="myx-count">' . count($items) . '</span></h3>'
+        . '<div class="myx-sect-body">' . $rows . '</div></section>' . "\n";
 }
 
-// display template variables
-$tvs = isset ($_POST['tv']) ? $_POST['tv'] : array ();
-$limit = count($moduleTVs);
-if ($limit > 0) {
-    $tvOutput = '';
-    for ($i = 0; $i < $limit; $i++) {
-        $class = !in_array('sample', $moduleTVs[$i][12]) ? "toggle" : "toggle demo";
-        $chk = in_array($i, $tvs) || (!$options_selected) ? 'checked="checked"' : "";
-        $tvOutput .= "<input type=\"checkbox\" name=\"tv[]\" value=\"$i\" class=\"{$class}\" $chk />" . $_lang['install_update'] . " <span class=\"comname\">" . $moduleTVs[$i][0] . "</span> - " . $moduleTVs[$i][2] . "<hr />\n";
-    }
-    if($tvOutput != '') {
-        echo "<h3>" . $_lang['tvs'] . "</h3><br />\n";
-        echo $tvOutput;
-    }
-}
-
-// display chunks
-$chunks = isset ($_POST['chunk']) ? $_POST['chunk'] : array ();
-$limit = count($moduleChunks);
-if ($limit > 0) {
-    $chunkOutput = '';
-    for ($i = 0; $i < $limit; $i++) {
-        $class = !in_array('sample', $moduleChunks[$i][5]) ? "toggle" : "toggle demo";
-        $chk = in_array($i, $chunks) || (!$options_selected) ? 'checked="checked"' : "";
-        $chunkOutput .= "<input type=\"checkbox\" name=\"chunk[]\" value=\"$i\" class=\"{$class}\" $chk />" . $_lang['install_update'] . " <span class=\"comname\">" . $moduleChunks[$i][0] . "</span> - " . $moduleChunks[$i][1] . "<hr />";
-    }
-    if($chunkOutput != '') {
-        echo "<h3>" . $_lang['chunks'] . "</h3>";
-        echo $chunkOutput;
-    }
-}
-
-// display modules
-$modules = isset ($_POST['module']) ? $_POST['module'] : array ();
-$limit = count($moduleModules);
-if ($limit > 0) {
-    $moduleOutput = '';
-    for ($i = 0; $i < $limit; $i++) {
-        $class = !in_array('sample', $moduleModules[$i][7]) ? "toggle" : "toggle demo";
-        $chk = in_array($i, $modules) || (!$options_selected) ? 'checked="checked"' : "";
-        $moduleOutput .= "<input type=\"checkbox\" name=\"module[]\" value=\"$i\" class=\"{$class}\" $chk />" . $_lang['install_update'] . " <span class=\"comname\">" . $moduleModules[$i][0] . "</span> - " . $moduleModules[$i][1] . "<hr />";
-    }
-    if($moduleOutput != '') {
-        echo "<h3>" . $_lang['modules'] . "</h3>";
-        echo $moduleOutput;
-    }
-}
-
-// display plugins
-$plugins = isset ($_POST['plugin']) ? $_POST['plugin'] : array ();
-$limit = count($modulePlugins);
-if ($limit > 0) {
-    $pluginOutput = '';
-    for ($i = 0; $i < $limit; $i++) {
-        $class = !in_array('sample', (array) $modulePlugins[$i][8]) ? "toggle" : "toggle demo";
-        $chk = in_array($i, $plugins) || (!$options_selected) ? 'checked="checked"' : "";
-        $pluginOutput .= "<input type=\"checkbox\" name=\"plugin[]\" value=\"$i\" class=\"{$class}\" $chk />" . $_lang['install_update'] . " <span class=\"comname\">" . $modulePlugins[$i][0] . "</span> - " . $modulePlugins[$i][1] . "<hr />";
-    }
-    if($pluginOutput != '') {
-        echo "<h3>" . $_lang['plugins'] . "</h3>";
-        echo $pluginOutput;
-    }
-}
-
-// display snippets
-$snippets = isset ($_POST['snippet']) ? $_POST['snippet'] : array ();
-$limit = count($moduleSnippets);
-if ($limit > 0) {
-    $snippetOutput = '';
-    for ($i = 0; $i < $limit; $i++) {
-        $class = !in_array('sample', (array) $moduleSnippets[$i][5]) ? "toggle" : "toggle demo";
-        $chk = in_array($i, $snippets) || (!$options_selected) ? 'checked="checked"' : "";
-        $snippetOutput .= "<input type=\"checkbox\" name=\"snippet[]\" value=\"$i\" class=\"{$class}\" $chk />" . $_lang['install_update'] . " <span class=\"comname\">" . $moduleSnippets[$i][0] . "</span> - " . $moduleSnippets[$i][1] . "<hr />";
-    }
-    if($snippetOutput != '') {
-        echo "<h3>" . $_lang['snippets'] . "</h3>";
-        echo $snippetOutput;
-    }
-}
+$sections = myx_inst_section($_lang['templates'], 'template', $moduleTemplates, 1, 6, $options_selected)
+    . myx_inst_section($_lang['tvs'], 'tv', $moduleTVs, 2, 12, $options_selected)
+    . myx_inst_section($_lang['chunks'], 'chunk', $moduleChunks, 1, 5, $options_selected)
+    . myx_inst_section($_lang['modules'], 'module', $moduleModules, 1, 7, $options_selected)
+    . myx_inst_section($_lang['plugins'], 'plugin', $modulePlugins, 1, 8, $options_selected)
+    . myx_inst_section($_lang['snippets'], 'snippet', $moduleSnippets, 1, 5, $options_selected);
 ?>
+<form name="install" id="install_form" action="?action=install" method="post">
+    <input type="hidden" value="1" name="options_selected" />
+
+    <header class="myx-inst-head">
+        <h2><?php echo $_lang['optional_items']; ?></h2>
+        <p><?php echo $_lang['optional_items_note']; ?></p>
+    </header>
+
+<?php if (is_file(MODX_BASE_PATH . 'assets/cache/myextras/install/install/setup.data.sql')) {
+    $chk = isset ($_POST['installdata']) && $_POST['installdata'] == "1" ? ' checked="checked"' : ''; ?>
+    <div class="myx-sample">
+        <label class="myx-opt">
+            <input type="checkbox" name="installdata" id="installdata_field" value="1"<?php echo $chk; ?> />
+            <span class="myx-opt-text">
+                <span class="myx-opt-name"><?php echo $_lang['install_overwrite'] . ' ' . $_lang['sample_web_site']; ?></span>
+                <span class="myx-opt-desc myx-warn"><?php echo $_lang['sample_web_site_note']; ?></span>
+            </span>
+        </label>
     </div>
-    <p class="buttonlinks">
-        <a href="javascript:document.getElementById('install_form').submit();" title="<?php echo $_lang['install']?>"><span><?php echo $_lang['install']?></span></a>
-    </p>
+<?php } ?>
 
+<?php if ($sections !== '') { ?>
+    <div class="myx-tools">
+        <span><?php echo rtrim($_lang['checkbox_select_options'], ': '); ?></span>
+        <button type="button" class="myx-btn-light" id="toggle_check_all"><?php echo $_lang['all']; ?></button>
+        <button type="button" class="myx-btn-light" id="toggle_check_none"><?php echo $_lang['none']; ?></button>
+        <button type="button" class="myx-btn-light" id="toggle_check_toggle"><?php echo $_lang['toggle']; ?></button>
+    </div>
+    <div id="installChoices"><?php echo $sections; ?></div>
+<?php } ?>
+
+    <div class="myx-inst-foot">
+        <button type="submit" class="myx-btn-install"><?php echo $_lang['install']; ?></button>
+    </div>
 </form>
-<script type="text/javascript" src="<?php echo $modx->config['site_url'];?>assets/modules/myextras/installer/jquery-1.4.4.min.js"></script>
-<script type="text/javascript">
-    $(document).ready(function(){
+<script>
+(function () {
+    var form = document.getElementById('install_form');
+    var boxes = function () { return form.querySelectorAll('input[type=checkbox].toggle:not(:disabled)'); };
+    var set = function (fn) { Array.prototype.forEach.call(boxes(), function (c) { c.checked = fn(c); }); };
+    var bind = function (id, fn) { var b = document.getElementById(id); if (b) { b.addEventListener('click', function () { set(fn); }); } };
+    bind('toggle_check_all', function () { return true; });
+    bind('toggle_check_none', function () { return false; });
+    bind('toggle_check_toggle', function (c) { return !c.checked; });
 
-        jQuery('#toggle_check_all').click(function(evt){
-            evt.preventDefault();
-            demo = jQuery('#installdata_field').attr('checked');
-            jQuery('input:checkbox.toggle:not(:disabled)').attr('checked', true);
+    // con il sito d'esempio gli elementi d'esempio sono obbligatori (come nell'installer originale)
+    var demo = document.getElementById('installdata_field');
+    var syncDemo = function () {
+        Array.prototype.forEach.call(form.querySelectorAll('input[type=checkbox].toggle.demo'), function (c) {
+            if (demo && demo.checked) { c.checked = true; c.disabled = true; } else { c.disabled = false; }
         });
-        jQuery('#toggle_check_none').click(function(evt){
-            evt.preventDefault();
-            demo = jQuery('#installdata_field').attr('checked');
-            jQuery('input:checkbox.toggle:not(:disabled)').attr('checked', false);
-        });
-        jQuery('#toggle_check_toggle').click(function(evt){
-            evt.preventDefault();
-            jQuery('input:checkbox.toggle:not(:disabled)').attr('checked', function(){
-                return !jQuery(this).attr('checked');
-            });
-        });
-        jQuery('#installdata_field').click(function(evt){
-            handleSampleDataCheckbox();
-        });
+    };
+    if (demo) { demo.addEventListener('change', syncDemo); }
+    syncDemo();
 
-        var handleSampleDataCheckbox = function(){
-            demo = jQuery('#installdata_field').attr('checked');
-            jQuery('input:checkbox.toggle.demo').each(function(ix, el){
-                if(demo) {
-                    jQuery(this)
-                        .attr('checked', true)
-                        .attr('disabled', true)
-                    ;
-                } else {
-                    jQuery(this)
-                        .attr('disabled', false)
-                    ;
-                }
-            });
-        }
-
-        // handle state of demo content checkbox on page load
-        handleSampleDataCheckbox();
+    // un solo invio
+    form.addEventListener('submit', function () {
+        var b = form.querySelector('.myx-btn-install');
+        setTimeout(function () { b.disabled = true; b.className += ' is-busy'; }, 0);
     });
+})();
 </script>

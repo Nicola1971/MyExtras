@@ -67,6 +67,7 @@ class MyExtras
             'copy_dirs'        => $copy ? $copy : array('assets'),
             'ssl_verify'       => $bool('ssl_verify', true),
             'allow_upload'     => $bool('allow_upload', true),
+            'source_filter'    => $bool('source_filter', false),
             'sort_default'     => (isset($p['sort_default']) && $p['sort_default'] === 'date') ? 'date' : 'name',
         );
     }
@@ -104,8 +105,9 @@ class MyExtras
             'token'          => $this->token(),
             'evo_token'      => htmlspecialchars($this->evoCsrfToken(), ENT_QUOTES, 'UTF-8'),
             'lang_json'      => htmlspecialchars(json_encode($this->jsLang()), ENT_QUOTES, 'UTF-8'),
-            'body_class_name'=> (isset($this->modx->config['manager_theme_mode']) && $this->modx->config['manager_theme_mode'] == 4) ? 'darkness' : '',
+            'body_class_name'=> myextras_theme_class($this->modx),
             'sort_default'   => $this->cfg['sort_default'],
+            'source_filter'  => $this->cfg['source_filter'] ? '1' : '0',
             'upload_style'   => $this->cfg['allow_upload'] ? '' : 'display:none',
             'sources_info'   => $this->sourcesInfo(),
             'onManagerMainFrameHeaderHTMLBlock' => is_array($evt) ? implode("\n", $evt) : '',
@@ -364,7 +366,7 @@ class MyExtras
         $keys = array('install', 'reinstall', 'update', 'installed', 'installed2', 'alert_overwrite', 'more', 'version',
             'date', 'author', 'downloads', 'homepage', 'no_packages', 'loading', 'install_error', 'install_ok', 'catalog_updated',
             'from_cache', 'type_snippet', 'type_plugin', 'type_module', 'type_package', 'type_other', 'updating_catalog',
-            'favorites', 'featured', 'installed_version', 'source', 'close', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done');
+            'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done');
         $out = array();
         foreach ($keys as $k) {
             $out[$k] = isset($this->lang[$k]) ? $this->lang[$k] : $k;
@@ -410,4 +412,19 @@ function myextras_run_fast_installer($installerDir)
     $output = ob_get_clean();
     chdir($cwd);
     return array('errors' => (int)$errors, 'output' => $output);
+}
+
+/**
+ * Classe del tema del manager per il <body> (''/lightness/light/dark/darkness): prima la scelta fatta dall'utente
+ * con il pulsante del manager (cookie MODX_themeMode), poi l'impostazione di sistema manager_theme_mode.
+ * Usata anche dall'installer con opzioni (installer/index.php).
+ */
+function myextras_theme_class($modx)
+{
+    $modes = array(1 => 'lightness', 2 => 'light', 3 => 'dark', 4 => 'darkness');
+    $m = isset($_COOKIE['MODX_themeMode']) ? (int)$_COOKIE['MODX_themeMode'] : 0;
+    if (!isset($modes[$m])) {
+        $m = isset($modx->config['manager_theme_mode']) ? (int)$modx->config['manager_theme_mode'] : 0;
+    }
+    return isset($modes[$m]) ? $modes[$m] : '';
 }

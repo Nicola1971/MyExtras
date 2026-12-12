@@ -45,13 +45,21 @@ var MyX = {
         // ricerca e ordinamento alti quanto i pulsanti della barra, con qualsiasi tema del manager
         var alignSort = function () {
             var h = $('#hide-side').outerHeight() || $('#store_search').outerHeight();
-            if (h) { $('#store_search, #store_sort').outerHeight(h); }
+            if (h) { $('#store_search, #store_sort, #store_source').outerHeight(h); }
         };
         alignSort();
         $(window).on('resize', alignSort);
         $('#store_sort').val(MyX.sort).on('change', function () {
             MyX.sort = $(this).val() === 'date' ? 'date' : 'name';
             try { localStorage.setItem('myextras_sort', MyX.sort); } catch (e) {}
+            MyX.renderList();
+        });
+
+        MyX.sourceFilterOn = cfg.attr('data-source-filter') !== '0';
+        MyX.srcFilter = '';
+        $('#store_source').on('change', function () {
+            MyX.srcFilter = $(this).val() || '';
+            MyX.renderCategories();
             MyX.renderList();
         });
 
@@ -109,6 +117,7 @@ var MyX = {
                 MyX.categories = data.categories || [];
                 MyX.showErrors(data.errors || []);
                 $('#store_updated').text(MyX.L.catalog_updated + ': ' + data.updated + (data.cached ? ' (' + MyX.L.from_cache + ')' : ''));
+                MyX.renderSources();
                 MyX.renderCategories();
                 MyX.renderList();
                 MyX.updateFavBox();
@@ -129,9 +138,54 @@ var MyX = {
         box.html($.map(list, function (e) { return '<div>' + MyX.esc(e) + '</div>'; }).join('')).show();
     },
 
+    /** Fonte di un extra per il filtro: proprietario GitHub, oppure dominio (o percorso) del catalogo JSON */
+    sourceOf: function (it) {
+        var src = String(it.source || '');
+        if (src.indexOf('github:') === 0) {
+            var owner = src.substr(7).split('/')[0];
+            return { key: 'gh:' + owner.toLowerCase(), label: owner };
+        }
+        if (src.indexOf('json:') === 0) {
+            var loc = src.substr(5), host = /^https?:/i.test(loc) ? loc.replace(/^https?:\/\//i, '').split('/')[0].replace(/^www\./i, '') : loc;
+            return { key: 'json:' + host.toLowerCase(), label: host };
+        }
+        return { key: 'other', label: src };
+    },
+
+    /** Tendina "Fonte": visibile se attiva nella configurazione e con almeno due fonti */
+    renderSources: function () {
+        var seen = {}, list = [];
+        $.each(MyX.items, function (i, it) {
+            var s = MyX.sourceOf(it);
+            if (!seen[s.key]) { seen[s.key] = 1; list.push(s); }
+        });
+        list.sort(function (a, b) { var x = a.label.toLowerCase(), y = b.label.toLowerCase(); return x < y ? -1 : (x > y ? 1 : 0); });
+        if (!seen[MyX.srcFilter]) { MyX.srcFilter = ''; }
+        var on = MyX.sourceFilterOn && list.length > 1;
+        if (!on) { MyX.srcFilter = ''; }
+        var html = '<option value="">' + MyX.esc(MyX.L.all_sources || 'All sources') + '</option>';
+        $.each(list, function (i, s) { html += '<option value="' + MyX.esc(s.key) + '">' + MyX.esc(s.label) + '</option>'; });
+        $('#store_source').html(html).val(MyX.srcFilter);
+        $('.myx-source-wrap').toggle(on);
+    },
+
+    /** L'extra appartiene alla categoria e alla fonte scelte? */
+    matches: function (it, cat) {
+        if (MyX.srcFilter && MyX.sourceOf(it).key !== MyX.srcFilter) { return false; }
+        return cat === 'all' || (cat === 'updates' && it.cls === 'pack_update') || (cat === 'favorites' && it.favorite)
+            || (cat === 'featured' && it.featured) || it.cat === cat;
+    },
+
     renderCategories: function () {
         var tpl = $('#tpl_category').html(), html = '', exists = false;
         $.each(MyX.categories, function (i, c) {
+            // con una fonte scelta i conteggi si riferiscono a quella fonte; le categorie vuote si nascondono
+            if (MyX.srcFilter) {
+                var n = 0;
+                $.each(MyX.items, function (j, it) { if (MyX.matches(it, c.id)) { n++; } });
+                if (!n && c.id !== 'all') { return; }
+                c = $.extend({}, c, { count: n });
+            }
             if (c.id === MyX.current) { exists = true; }
             html += MyX.fill(tpl, c);
         });
@@ -169,7 +223,7 @@ var MyX = {
         MyX.closeModal();
         var tpl = $('#tpl_list').html(), html = '', cur = MyX.current;
         $.each(MyX.sorted(), function (i, it) {
-            if (cur !== 'all' && !(cur === 'updates' && it.cls === 'pack_update') && !(cur === 'favorites' && it.favorite) && !(cur === 'featured' && it.featured) && it.cat !== cur) { return; }
+            if (!MyX.matches(it, cur)) { return; }
             var opts = $.map(it.versions, function (v) {
                 return '<option value="' + MyX.esc(v.version) + '">' + MyX.esc(v.label) + '</option>';
             }).join('');
@@ -179,12 +233,21 @@ var MyX = {
         list.html(html || '<div class="col-sm-12"><p>' + MyX.esc(MyX.L.no_packages) + '</p></div>');
         list.find('.catalog_item').each(function () {
             var img = $(this).find('img[data-src]');
-            if (img.attr('data-src')) { img.attr('src', img.attr('data-src')); } else { img.remove(); }
+            var it = MyX.find($(this).attr('data-id'));
+            if (img.attr('data-src')) { MyX.thumb(img, it ? it.avatar : ''); img.attr('src', img.attr('data-src')); } else { img.remove(); }
             var sel = $(this).find('select[name=link]');
             if (sel.find('option').length < 2) { sel.hide(); }
         });
         if (window.myxApplyLayout) { window.myxApplyLayout(); }
         MyX.search($('#store_search').val() || '');
+    },
+
+    /** Immagine che non si carica: ripiego sull'avatar del proprietario (GitHub), altrimenti la si toglie */
+    thumb: function (img, avatar) {
+        img.on('error', function () {
+            var el = $(this);
+            if (avatar && el.attr('src') !== avatar) { el.attr('src', avatar); } else { el.off('error').remove(); }
+        });
     },
 
     search: function (val) {
@@ -249,7 +312,7 @@ var MyX = {
             + (it.homepage ? '<div class="myx-modal-foot"><a class="btn btn-secondary" href="' + e(it.homepage) + '" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> ' + e(L.homepage) + '</a></div>' : '')
             + '</div></div>';
         var m = $(html).appendTo('body');
-        m.find('.myx-modal-thumb').on('error', function () { $(this).remove(); });
+        MyX.thumb(m.find('.myx-modal-thumb'), it.avatar);
         m.on('click', function (ev) { if (ev.target === this) { MyX.closeModal(); } });
         m.find('.myx-modal-close').on('click', MyX.closeModal).focus();
         $(document).on('keydown.myxmodal', function (ev) { if (ev.keyCode === 27) { MyX.closeModal(); } });
@@ -333,7 +396,7 @@ var MyX = {
 
         if (MyX.isFull(it)) {
             // installer completo con opzioni, in un iframe (come lo Store originale)
-            $.fancybox.open({ href: MyX.base() + q, type: 'iframe', afterClose: function () { MyX.load(false); } });
+            $.fancybox.open({ href: MyX.base() + q, type: 'iframe', padding: 0, afterClose: function () { MyX.load(false); } });
             return;
         }
         $('.item_list .catalog_item').addClass('blocked');
