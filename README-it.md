@@ -96,7 +96,7 @@ install/assets/modules/myextras.tpl   ← letto dall'installer (docblock @name, 
   "name_in_evo": "MyExtras",
   "category": "Manager",
   "description": "Extras manager for GitHub repositories and JSON catalogs (fork of the Extras module)",
-  "author": "Nicola Lambathakis",
+  "author": "Nicola1971",
   "image": "assets/modules/myextras/thumb.webp",
   "favorite": true
 }
