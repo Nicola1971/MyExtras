@@ -5,5 +5,6 @@
   "category": "Manager",
   "description": "Extras manager for GitHub repositories and JSON catalogs (fork of the Extras module)",
   "author": "Nicola1971",
-  "image": "assets/modules/myextras/thumb.webp"
+  "image": "assets/modules/myextras/thumb.webp",
+  "featured": true
 }
