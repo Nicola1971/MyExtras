@@ -1,6 +1,6 @@
 # MyExtras
 
-**more info and instructions**: https://www.tattoocms.it/extras/modules/myextras.html
+**ulteriori info e instruzioni**: https://www.tattoocms.it/extras/modules/myextras.html
 
 **English** | [Italiano](README-it.md)
 
