@@ -1,5 +1,7 @@
 # MyExtras
 
+**ulteriori info e instruzioni**: https://www.tattoocms.it/extras/modules/myextras.html
+
 [English](README.md) | **Italiano**
 
 **Gestore di extras per Evolution CMS 1.4.x e 3.x (extras legacy)**
