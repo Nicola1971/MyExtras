@@ -67,7 +67,9 @@ class MyExtras
             'copy_dirs'        => $copy ? $copy : array('assets'),
             'ssl_verify'       => $bool('ssl_verify', true),
             'allow_upload'     => $bool('allow_upload', true),
-            'source_filter'    => $bool('source_filter', false),
+            // riquadro delle fonti: hidden (solo il pulsante di aggiornamento), list (elenco), filter (filtro per fonte)
+            'sources_display'  => (isset($p['sources_display']) && in_array($p['sources_display'], array('hidden', 'list', 'filter'), true))
+                ? $p['sources_display'] : 'hidden',
             'sort_default'     => (isset($p['sort_default']) && $p['sort_default'] === 'date') ? 'date' : 'name',
         );
     }
@@ -107,9 +109,9 @@ class MyExtras
             'lang_json'      => htmlspecialchars(json_encode($this->jsLang()), ENT_QUOTES, 'UTF-8'),
             'body_class_name'=> myextras_theme_class($this->modx),
             'sort_default'   => $this->cfg['sort_default'],
-            'source_filter'  => $this->cfg['source_filter'] ? '1' : '0',
             'upload_style'   => $this->cfg['allow_upload'] ? '' : 'display:none',
             'sources_info'   => $this->sourcesInfo(),
+            'sources_style'  => $this->cfg['sources_display'] === 'hidden' ? 'display:none' : '',
             'onManagerMainFrameHeaderHTMLBlock' => is_array($evt) ? implode("\n", $evt) : '',
         ));
         $tpl = file_get_contents(MYX_PATH . 'template/main.html');
@@ -309,24 +311,100 @@ class MyExtras
     private function sourcesInfo()
     {
         $c = $this->cfg;
+        $L = $this->lang;
+        $h = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); };
+        if ($c['sources_display'] === 'hidden') {
+            return '';
+        }
+        if ($c['sources_display'] !== 'filter') {
+            // elenco semplice delle fonti configurate, senza filtro
+            $rows = array();
+            foreach ($c['github_users'] as $u) {
+                $rows[] = 'GitHub: ' . $h($u) . ($c['github_topic'] !== '' ? ' <small>(topic: ' . $h($c['github_topic']) . ')</small>' : '');
+            }
+            if ($c['show_private']) {
+                $rows[] = 'GitHub: <em>' . $h($L['private_repos']) . '</em>';
+            }
+            foreach ($c['github_repos'] as $r) {
+                $rows[] = 'GitHub: ' . $h($r);
+            }
+            foreach ($c['json_sources'] as $j) {
+                $rows[] = 'JSON: ' . $h($j);
+            }
+            return $rows ? '<li>' . implode('</li><li>', $rows) . '</li>' : '<li><em>' . $L['no_sources'] . '</em></li>';
+        }
+        // riga cliccabile = filtro per fonte (store.js); niente link esterni, l'indirizzo completo è nel title
+        $row = function ($key, $label, $title, $extra = '', $group = '') use ($h) {
+            return '<li class="myx-src-row" data-src="' . $h($key) . '" data-parent="' . $group . '"><a href="#" class="myx-src"'
+                . ($title !== '' ? ' title="' . $h($title) . '"' : '') . '>' . $label . '</a>'
+                . $extra . ' <span class="myx-src-count"></span></li>';
+        };
+        $groups = array();
+
+        // 1) utenti / organizzazioni (e repository privati)
         $rows = array();
         foreach ($c['github_users'] as $u) {
-            $rows[] = 'GitHub: <a href="https://github.com/' . rawurlencode($u) . '" target="_blank" rel="noopener">' . htmlspecialchars($u) . '</a>'
-                . ($c['github_topic'] !== '' ? ' <small>(topic: ' . htmlspecialchars($c['github_topic']) . ')</small>' : '');
+            $rows[] = $row('owner:' . strtolower($u), $h($u), 'https://github.com/' . rawurlencode($u),
+                $c['github_topic'] !== '' ? ' <small>(topic: ' . $h($c['github_topic']) . ')</small>' : '', 'users');
         }
         if ($c['show_private']) {
-            $rows[] = 'GitHub: <em>' . htmlspecialchars($this->lang['private_repos']) . '</em>';
+            $rows[] = '<li class="myx-src-note" data-parent="users"><em>' . $h($L['private_repos']) . '</em></li>';
         }
+        if ($rows) {
+            $groups['users'] = array($L['src_users'], $rows);
+        }
+
+        // 2) Extra repositories, per proprietario; quelli di un utente già elencato stanno nella sua riga
+        $users = array_map('strtolower', $c['github_users']);
+        $byOwner = array();
         foreach ($c['github_repos'] as $r) {
-            $rows[] = 'GitHub: <a href="https://github.com/' . htmlspecialchars($r) . '" target="_blank" rel="noopener">' . htmlspecialchars($r) . '</a>';
+            $parts = explode('/', $r, 2);
+            if (count($parts) < 2 || in_array(strtolower($parts[0]), $users, true)) {
+                continue;
+            }
+            $o = strtolower($parts[0]);
+            if (!isset($byOwner[$o])) {
+                $byOwner[$o] = array('name' => $parts[0], 'repos' => array());
+            }
+            $byOwner[$o]['repos'][] = $parts[1];
         }
+        $rows = array();
+        foreach ($byOwner as $o => $g) {
+            $rows[] = $row('owner:' . $o, $h($g['name']), 'https://github.com/' . rawurlencode($g['name']),
+                ' <small>(' . $h(implode(', ', $g['repos'])) . ')</small>', 'repos');
+        }
+        if ($rows) {
+            $groups['repos'] = array($L['src_repos'], $rows);
+        }
+
+        // 3) cataloghi JSON
+        $rows = array();
         foreach ($c['json_sources'] as $j) {
-            $rows[] = 'JSON: ' . htmlspecialchars($j);
+            $label = preg_match('#^https?://([^/]+)#i', $j, $m) ? preg_replace('/^www\./i', '', $m[1]) : $j;
+            $rows[] = $row('json:' . $j, $h($label), $j, '', 'json');
         }
-        if (!$rows) {
-            return '<li><em>' . $this->lang['no_sources'] . '</em></li>';
+        if ($rows) {
+            $groups['json'] = array($L['src_json'], $rows);
         }
-        return '<li>' . implode('</li><li>', $rows) . '</li>';
+
+        if (!$groups) {
+            return '<li><em>' . $L['no_sources'] . '</em></li>';
+        }
+        $html = '<li class="myx-src-row myx-src-all active" data-src=""><a href="#" class="myx-src">' . $h($L['all_sources']) . '</a> <span class="myx-src-count"></span></li>';
+        foreach ($groups as $id => $g) {
+            // gruppo: filtra tutte le sue fonti; la freccia apre/chiude l'elenco, sempre chiuso all'apertura
+            // stato iniziale già nell'HTML (classi), così non dipende dagli stili del tema del manager
+            $closed = true;
+            $kids = implode('', $g[1]);
+            if ($closed) {
+                $kids = str_replace('<li class="', '<li class="myx-src-hidden ', $kids);
+            }
+            $html .= '<li class="myx-src-row myx-src-group' . ($closed ? ' is-closed' : '') . '" data-src="group:' . $id . '" data-group="' . $id . '">'
+                . '<span class="myx-src-toggle"><i class="fa fa-caret-down"></i></span>'
+                . '<a href="#" class="myx-src">' . $h($g[0]) . '</a> <span class="myx-src-count"></span></li>'
+                . $kids;
+        }
+        return $html;
     }
 
     /**
@@ -366,7 +444,7 @@ class MyExtras
         $keys = array('install', 'reinstall', 'update', 'installed', 'installed2', 'alert_overwrite', 'more', 'version',
             'date', 'author', 'downloads', 'homepage', 'no_packages', 'loading', 'install_error', 'install_ok', 'catalog_updated',
             'from_cache', 'type_snippet', 'type_plugin', 'type_module', 'type_package', 'type_other', 'updating_catalog',
-            'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done');
+            'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'src_users', 'src_repos', 'src_json', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done');
         $out = array();
         foreach ($keys as $k) {
             $out[$k] = isset($this->lang[$k]) ? $this->lang[$k] : $k;

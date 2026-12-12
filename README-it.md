@@ -30,8 +30,10 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
   per cui esiste una versione più recente.
 - **Catalogo veloce**: si apre subito dalla cache e si aggiorna in secondo piano; rispetta i limiti dell'API GitHub
   ([dettagli](#limite-di-richieste-github-e-token)).
-- **Ricerca, ordinamento e filtro per fonte**: ordinamento per nome o per data dell'ultima release, e possibilità
-  di mostrare solo gli extras di una fonte (un utente o un'organizzazione GitHub, oppure un catalogo JSON).
+- **Ricerca, ordinamento e filtro per fonte**: ordinamento per nome o per data dell'ultima release;
+  facoltativamente, con un clic su una fonte nel riquadro *Sorgenti* si vedono solo i suoi extras. Le fonti sono
+  divise in utenti/organizzazioni GitHub, extra repository (per proprietario) e cataloghi JSON, e anche ogni
+  gruppo funziona da filtro.
 - **Installazione più sicura** rispetto all'originale: il server scarica solo pacchetti presenti nel catalogo e
   copia nel sito solo le cartelle consentite ([dettagli](#sicurezza-differenze-dalloriginale)).
 - **Convive con Extras**: usa cartella, cache e GUID propri, quindi lo Store originale resta disponibile.
@@ -68,7 +70,7 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
 | Verify SSL certificates | 1 | Verifica dei certificati HTTPS (vedi nota WAMP) |
 | Allow install from ZIP file | 1 | Mostra il riquadro "Installa da file" |
 | Default sort order | name | Ordine iniziale dell'elenco: `name` (nome) o `date` (data dell'ultima release, più recenti prima). La scelta fatta con il selettore viene ricordata nel browser |
-| Show source filter | 0 | `1` = mostra accanto all'ordinamento un selettore "Fonte", per elencare solo gli extras di un utente o di un'organizzazione GitHub (compresi i proprietari degli extra repository) o di un catalogo JSON (per dominio). Utile soprattutto con più cataloghi JSON. Compare solo se le fonti sono almeno due |
+| Sources panel | hidden | Cosa mostra il riquadro *Sorgenti*: `hidden` = solo il pulsante *Aggiorna catalogo*, `list` = le fonti configurate, `filter` = le fonti come filtro, divise in utenti/organizzazioni GitHub, extra repository (per proprietario) e cataloghi JSON. `filter` è utile soprattutto con cataloghi JSON di siti diversi |
 
 Nell'ordine per data conta la data dell'ultima versione: per GitHub la data di pubblicazione della release
 (i tag senza release non hanno data e finiscono in fondo), per i cataloghi JSON il campo `date`. È consigliato

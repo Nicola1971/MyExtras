@@ -677,3 +677,25 @@ body.darkness .fancybox-skin { background: #262a30 !important; }
 }
 .fancybox-close::before { content: "\00d7"; }
 .fancybox-close:hover, .fancybox-close:focus { background: var(--myx-accent-soft) !important; color: var(--myx-accent); }
+/* riquadro delle fonti: le righe filtrano l'elenco (store.js), come le categorie */
+.myx .store-sources { list-style: none; padding-left: 0; }
+.myx .store-sources li { margin: 0 -15px 2px; padding: 3px 15px 3px 12px; border-left: 3px solid transparent; }
+.myx .store-sources .myx-src-count { color: #999; font-size: 11px; }
+.myx .store-sources:not(.is-filterable) .myx-src-all { display: none; }
+.myx .store-sources:not(.is-filterable) a.myx-src { color: inherit; cursor: default; pointer-events: none; text-decoration: none; }
+.myx .store-sources li.active { background: var(--myx-accent-soft); border-left-color: var(--myx-accent); }
+.myx .store-sources li.active > a.myx-src { color: var(--myx-accent); font-weight: bold; }
+.myx .store-sources:not(.is-filterable) li.active { background: none; border-left-color: transparent; }
+.myx .store-sources a.myx-src, .myx .store-sources a.myx-src:focus { text-decoration: none; outline: none; }
+.myx .store-sources.is-filterable a.myx-src:hover { text-decoration: underline; }
+/* gruppi del riquadro delle fonti: utenti/organizzazioni, Extra repositories, cataloghi JSON */
+.myx .store-sources li.myx-src-group { margin-top: 6px; font-weight: 600; }
+.myx .store-sources li.myx-src-group > a.myx-src { color: inherit; }
+.myx .store-sources li[data-parent] { padding-left: 32px !important; }
+.myx .store-sources li.myx-src-note { color: #999; }
+.myx .store-sources .myx-src-toggle { display: inline-block; width: 14px; margin-right: 2px; color: #999; cursor: pointer; text-align: center; }
+.myx .store-sources li.myx-src-hidden { display: none !important; }
+.myx .store-sources .myx-src-toggle:hover { color: var(--myx-accent); }
+.myx .store-sources li.is-closed .myx-src-toggle .fa { transform: rotate(-90deg); }
+.myx .store-sources li.myx-src-group.active > a.myx-src { color: var(--myx-accent); }
+.myx .store-sources li.myx-src-group.has-active > a.myx-src { color: var(--myx-accent); }

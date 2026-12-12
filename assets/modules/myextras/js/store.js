@@ -45,7 +45,7 @@ var MyX = {
         // ricerca e ordinamento alti quanto i pulsanti della barra, con qualsiasi tema del manager
         var alignSort = function () {
             var h = $('#hide-side').outerHeight() || $('#store_search').outerHeight();
-            if (h) { $('#store_search, #store_sort, #store_source').outerHeight(h); }
+            if (h) { $('#store_search, #store_sort').outerHeight(h); }
         };
         alignSort();
         $(window).on('resize', alignSort);
@@ -55,12 +55,20 @@ var MyX = {
             MyX.renderList();
         });
 
-        MyX.sourceFilterOn = cfg.attr('data-source-filter') !== '0';
+        // filtro per fonte: clic su una riga del riquadro delle fonti (di nuovo sulla riga attiva = tutte)
         MyX.srcFilter = '';
-        $('#store_source').on('change', function () {
-            MyX.srcFilter = $(this).val() || '';
+        $('.store-sources').on('click', '.myx-src-toggle', function () {
+            $(this).closest('li').toggleClass('is-closed');
+            MyX.renderSources();
+            return false;
+        });
+        $('.store-sources').on('click', 'a.myx-src', function () {
+            var key = $(this).closest('li').attr('data-src') || '';
+            MyX.srcFilter = (key === MyX.srcFilter) ? '' : key;
+            MyX.renderSources();
             MyX.renderCategories();
             MyX.renderList();
+            return false;
         });
 
         $('.category_list').on('click', 'a', function () {
@@ -138,40 +146,46 @@ var MyX = {
         box.html($.map(list, function (e) { return '<div>' + MyX.esc(e) + '</div>'; }).join('')).show();
     },
 
-    /** Fonte di un extra per il filtro: proprietario GitHub, oppure dominio (o percorso) del catalogo JSON */
-    sourceOf: function (it) {
-        var src = String(it.source || '');
-        if (src.indexOf('github:') === 0) {
-            var owner = src.substr(7).split('/')[0];
-            return { key: 'gh:' + owner.toLowerCase(), label: owner };
+    /** L'extra viene dalla fonte? owner:utente, json:catalogo, group:users|repos|json (gruppo del riquadro) */
+    fromSource: function (it, key) {
+        if (!key) { return true; }
+        var src = String(it.source || ''), gh = src.indexOf('github:') === 0, owner = gh ? src.substr(7).split('/')[0].toLowerCase() : '';
+        if (key.indexOf('group:') === 0) {
+            var g = key.substr(6);
+            if (g === 'json') { return src.indexOf('json:') === 0; }
+            if (!gh) { return false; }
+            var inUsers = !!$('.store-sources li[data-parent="users"][data-src="owner:' + owner + '"]').length;
+            return g === 'users' ? inUsers : !inUsers;
         }
-        if (src.indexOf('json:') === 0) {
-            var loc = src.substr(5), host = /^https?:/i.test(loc) ? loc.replace(/^https?:\/\//i, '').split('/')[0].replace(/^www\./i, '') : loc;
-            return { key: 'json:' + host.toLowerCase(), label: host };
-        }
-        return { key: 'other', label: src };
+        if (key.indexOf('owner:') === 0) { return gh && owner === key.substr(6); }
+        return src === key;
     },
 
-    /** Tendina "Fonte": visibile se attiva nella configurazione e con almeno due fonti */
+    /** Riquadro delle fonti: numero di extras per riga, riga attiva, gruppi aperti/chiusi; filtro con almeno due fonti */
     renderSources: function () {
-        var seen = {}, list = [];
-        $.each(MyX.items, function (i, it) {
-            var s = MyX.sourceOf(it);
-            if (!seen[s.key]) { seen[s.key] = 1; list.push(s); }
+        var box = $('.store-sources'), rows = box.find('li.myx-src-row'), real = rows.not('.myx-src-all, .myx-src-group');
+        if (MyX.srcFilter && !rows.not('.myx-src-all').filter(function () { return $(this).attr('data-src') === MyX.srcFilter; }).length) {
+            MyX.srcFilter = '';
+        }
+        rows.each(function () {
+            var key = $(this).attr('data-src') || '', n = 0;
+            $.each(MyX.items, function (i, it) { if (MyX.fromSource(it, key)) { n++; } });
+            $(this).find('.myx-src-count').text('(' + n + ')');
+            $(this).toggleClass('active', key === MyX.srcFilter);
         });
-        list.sort(function (a, b) { var x = a.label.toLowerCase(), y = b.label.toLowerCase(); return x < y ? -1 : (x > y ? 1 : 0); });
-        if (!seen[MyX.srcFilter]) { MyX.srcFilter = ''; }
-        var on = MyX.sourceFilterOn && list.length > 1;
-        if (!on) { MyX.srcFilter = ''; }
-        var html = '<option value="">' + MyX.esc(MyX.L.all_sources || 'All sources') + '</option>';
-        $.each(list, function (i, s) { html += '<option value="' + MyX.esc(s.key) + '">' + MyX.esc(s.label) + '</option>'; });
-        $('#store_source').html(html).val(MyX.srcFilter);
-        $('.myx-source-wrap').toggle(on);
+        box.find('li.myx-src-group').each(function () {
+            var g = $(this).attr('data-group'), closed = $(this).hasClass('is-closed');
+            var kids = box.find('li[data-parent="' + g + '"]');
+            // gruppo chiuso con dentro la fonte scelta: il titolo lo segnala
+            $(this).toggleClass('has-active', closed && kids.filter('.active').length > 0);
+            kids.toggleClass('myx-src-hidden', closed);
+        });
+        box.toggleClass('is-filterable', real.length > 1);
     },
 
     /** L'extra appartiene alla categoria e alla fonte scelte? */
     matches: function (it, cat) {
-        if (MyX.srcFilter && MyX.sourceOf(it).key !== MyX.srcFilter) { return false; }
+        if (!MyX.fromSource(it, MyX.srcFilter)) { return false; }
         return cat === 'all' || (cat === 'updates' && it.cls === 'pack_update') || (cat === 'favorites' && it.favorite)
             || (cat === 'featured' && it.featured) || it.cat === cat;
     },

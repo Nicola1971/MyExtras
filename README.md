@@ -30,8 +30,9 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
   category.
 - **Fast catalog**: opens instantly from the cache and refreshes in the background; respects the GitHub API limits
   ([details](#github-rate-limit-and-token)).
-- **Search, sorting and source filter**: sort by name or by date of the latest release, and show only the extras
-  of one source (a GitHub user or organization, or a JSON catalog).
+- **Search, sorting and source filter**: sort by name or by date of the latest release; optionally, click a
+  source in the *Sources* panel to show only its extras. Sources are grouped into GitHub users/organizations,
+  extra repositories (by owner) and JSON catalogs, and each group works as a filter too.
 - **Safer installation** than the original: the server only downloads packages listed in the catalog and only
   copies the allowed folders to the site ([details](#security-differences-from-the-original)).
 - **Coexists with Extras**: it uses its own folder, cache and GUID, so the original Store stays available.
@@ -68,7 +69,7 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
 | Verify SSL certificates | 1 | Verification of HTTPS certificates (see the WAMP note) |
 | Allow install from ZIP file | 1 | Shows the "Install from file" panel |
 | Default sort order | name | Initial order of the list: `name` or `date` (date of the latest release, newest first). The choice made with the selector is remembered by the browser |
-| Show source filter | 0 | `1` = shows a "Source" selector next to the sort order, to list only the extras of one GitHub user or organization (including the owners of the extra repositories) or of one JSON catalog (by domain). Useful mainly with several JSON catalogs. Shown only when there are at least two sources |
+| Sources panel | hidden | What the *Sources* panel shows: `hidden` = only the *Refresh catalog* button, `list` = the configured sources, `filter` = the sources as a filter, grouped into GitHub users/organizations, extra repositories (by owner) and JSON catalogs. `filter` is useful mainly with JSON catalogs from different sites |
 
 When sorting by date, the date of the latest version counts: for GitHub the publication date of the release
 (tags without a release have no date and go to the bottom), for JSON catalogs the `date` field. `YYYY-MM-DD` is
