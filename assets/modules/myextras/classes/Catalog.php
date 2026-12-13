@@ -237,6 +237,9 @@ class MyExtrasCatalog
         $items = array();
         $cats = array();
         $favs = array_map('strtolower', isset($this->cfg['favorites']) ? (array)$this->cfg['favorites'] : array());
+        // "Novità": ultima versione rilasciata negli ultimi N giorni (0 = categoria disattivata)
+        $newDays = isset($this->cfg['new_days']) ? (int)$this->cfg['new_days'] : 30;
+        $newSince = $newDays > 0 ? date('Y-m-d', time() - $newDays * 86400) : '';
         foreach ($data['packages'] as $p) {
             $isFav = !empty($p['favorite']) || (isset($p['key']) && in_array(strtolower($p['key']), $favs, true));
             $latest = $p['versions'][0]['version'];
@@ -278,6 +281,10 @@ class MyExtrasCatalog
                 'source'          => $p['source'],
                 'favorite'        => $isFav,
                 'featured'        => !empty($p['featured']),
+                'is_new'          => $newSince !== '' && $p['versions'][0]['date'] !== '' && $p['versions'][0]['date'] >= $newSince,
+                // stesso extra in più fonti: stesso tipo e stesso nome nel manager
+                'dup_key'         => $p['name_in_evo'] !== '' && isset($map[$checkType])
+                    ? $checkType . '|' . mb_strtolower($p['name_in_evo'], 'UTF-8') : '',
             );
         }
         uasort($cats, function ($a, $b) {
@@ -308,6 +315,17 @@ class MyExtrasCatalog
         }
         if ($featCount) {
             $categories[] = array('id' => 'featured', 'title' => $lang['featured'], 'count' => $featCount);
+        }
+        // "Novità": automatica, dalla data dell'ultima versione
+        $newCount = 0;
+        foreach ($items as $it) {
+            if ($it['is_new']) {
+                $newCount++;
+            }
+        }
+        if ($newCount) {
+            $categories[] = array('id' => 'new', 'title' => $lang['new_extras'], 'count' => $newCount,
+                'hint' => sprintf($lang['new_period'], $newDays));
         }
         if ($updates) {
             $categories[] = array('id' => 'updates', 'title' => $lang['updates_available'], 'count' => $updates);

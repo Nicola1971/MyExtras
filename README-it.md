@@ -26,14 +26,19 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
   di quelli che mancano ([dettagli](#preferiti)).
 - **In evidenza**: chi pubblica un catalogo può mettere in evidenza alcuni extras (nuovi o particolarmente
   interessanti) con `"featured": true`; hanno una categoria dedicata e un'icona sulla scheda.
+- **Novità**: una categoria automatica con gli extras la cui ultima versione è uscita negli ultimi giorni (30 di
+  default).
 - **Aggiornamenti**: riconosce gli extras già installati e la loro versione, e raccoglie in una categoria quelli
   per cui esiste una versione più recente.
 - **Catalogo veloce**: si apre subito dalla cache e si aggiorna in secondo piano; rispetta i limiti dell'API GitHub
   ([dettagli](#limite-di-richieste-github-e-token)).
-- **Ricerca, ordinamento e filtro per fonte**: ordinamento per nome o per data dell'ultima release;
+- **Ricerca, ordinamento e filtri**: ordinamento per nome o per data dell'ultima release, filtro per tipo di
+  elemento (snippet, plugin, moduli…);
   facoltativamente, con un clic su una fonte nel riquadro *Sorgenti* si vedono solo i suoi extras. Le fonti sono
   divise in utenti/organizzazioni GitHub, extra repository (per proprietario) e cataloghi JSON, e anche ogni
   gruppo funziona da filtro.
+- **Stesso extra in più fonti** (per esempio un fork): la scheda mostra una piccola icona e la finestra dei
+  dettagli elenca le altre fonti.
 - **Installazione più sicura** rispetto all'originale: il server scarica solo pacchetti presenti nel catalogo e
   copia nel sito solo le cartelle consentite ([dettagli](#sicurezza-differenze-dalloriginale)).
 - **Convive con Extras**: usa cartella, cache e GUID propri, quindi lo Store originale resta disponibile.
@@ -65,10 +70,12 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
 | GitHub topic that marks favorites | evo-extra-fav | Topic GitHub che rende preferito un repository |
 | Catalog cache lifetime | 3600 | Secondi di validità della cache del catalogo (il pulsante "Aggiorna catalogo" la ignora) |
 | Cache lifetime after errors | 300 | Se l'ultimo aggiornamento ha avuto errori, la cache vale solo questi secondi |
+| Write installs to the system log | 1 | `1` = le installazioni riuscite vengono scritte nel registro di sistema di Evo. Gli errori di installazione vengono registrati sempre |
 | Versions shown per package | 10 | Versioni mostrate per pacchetto nella tendina |
 | Package folders copied to the site | assets | Cartelle del pacchetto copiate nella root del sito; accetta anche sottocartelle (vedi *Temi del manager*) |
 | Verify SSL certificates | 1 | Verifica dei certificati HTTPS (vedi nota WAMP) |
 | Allow install from ZIP file | 1 | Mostra il riquadro "Installa da file" |
+| New extras category (days since the latest release, 0 = off) | 30 | La categoria *Novità* elenca gli extras la cui ultima versione è uscita negli ultimi N giorni. `0` = nessuna categoria *Novità* |
 | Default sort order | name | Ordine iniziale dell'elenco: `name` (nome) o `date` (data dell'ultima release, più recenti prima). La scelta fatta con il selettore viene ricordata nel browser |
 | Sources panel | hidden | Cosa mostra il riquadro *Sorgenti*: `hidden` = solo il pulsante *Aggiorna catalogo*, `list` = le fonti configurate, `filter` = le fonti come filtro, divise in utenti/organizzazioni GitHub, extra repository (per proprietario) e cataloghi JSON. `filter` è utile soprattutto con cataloghi JSON di siti diversi |
 

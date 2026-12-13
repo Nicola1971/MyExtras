@@ -699,3 +699,11 @@ body.darkness .fancybox-skin { background: #262a30 !important; }
 .myx .store-sources li.is-closed .myx-src-toggle .fa { transform: rotate(-90deg); }
 .myx .store-sources li.myx-src-group.active > a.myx-src { color: var(--myx-accent); }
 .myx .store-sources li.myx-src-group.has-active > a.myx-src { color: var(--myx-accent); }
+/* 1.5.7: categoria "Novità", stesso extra in più fonti */
+.myx .category_list .myx-cat-new, .myx .myx-list-head h2 .fa-bolt { color: #5cb85c; }
+.myx-modal-new { color: #5cb85c; border: 1px solid #5cb85c; padding: 1px 7px; }
+.catalog_item .myx-dup { display: none; color: #999; font-size: .8em; cursor: help; }
+.catalog_item.is-dup .myx-dup { display: inline; position: relative; top: -0.15em; margin-left: 4px; }
+.catalog_item.is-dup .myx-dup:first-child { margin-left: 0; }
+.myx .myx-cat-hint { color: #999; font-weight: normal; }
+.myx .myx-list-head h2 .myx-cat-hint { font-size: 55%; }

@@ -63,6 +63,8 @@ class MyExtras
             'json_sources'     => $list('json_sources'),
             'cache_ttl'        => $int('cache_ttl', 3600),
             'error_ttl'        => max(60, $int('error_ttl', 300)),
+            'install_log'      => $bool('install_log', true),
+            'new_days'         => max(0, $int('new_days', 30)),
             'max_versions'     => $int('max_versions', 10),
             'copy_dirs'        => $copy ? $copy : array('assets'),
             'ssl_verify'       => $bool('ssl_verify', true),
@@ -161,7 +163,10 @@ class MyExtras
     private function actionInstall()
     {
         $fast = (isset($_REQUEST['method']) && $_REQUEST['method'] === 'fast');
-        $fail = function ($msg) use ($fast) {
+        $what = '';
+        $fail = function ($msg) use ($fast, &$what) {
+            // gli errori finiscono sempre nel registro di sistema, anche con "Write installs to the system log" = 0
+            $this->logError('install' . ($what !== '' ? ' ' . $what : ''), $msg);
             if ($fast) {
                 $this->json(array('result' => false, 'error' => $msg));
             }
@@ -173,11 +178,13 @@ class MyExtras
         }
         $pkgId = isset($_REQUEST['pkg']) ? (string)$_REQUEST['pkg'] : '';
         $ver = isset($_REQUEST['ver']) ? (string)$_REQUEST['ver'] : '';
+        $what = trim($pkgId . ' ' . $ver);
         $found = $this->catalog->findVersion($pkgId, $ver);
         if (!$found) {
             $fail($this->lang['error_not_in_catalog']);
         }
         list($pkg, $version) = $found;
+        $what = $pkg['title'] . ' ' . $version['version'];
 
         $inst = new MyExtrasInstaller(MYX_WORK, $this->cfg['copy_dirs']);
         if (!$inst->begin()) {
@@ -195,14 +202,19 @@ class MyExtras
             $fail($err);
         }
 
-        $this->modx->logEvent(0, 1, 'MyExtras: ' . $pkg['title'] . ' ' . $version['version'] . ' (' . $version['file'] . ')', 'MyExtras');
-
         if (!$fast) {
+            // installer con opzioni: l'esito lo mostra l'installer; si registra il pacchetto scaricato
+            $this->logInfo($what . ' (' . $version['file'] . ')');
             header('Location: ' . $this->modx->config['site_url'] . MYX_URL . 'installer/index.php?action=options');
             exit;
         }
         $res = myextras_run_fast_installer(MYX_PATH . 'installer');
         $inst->cleanup();
+        if ($res['errors']) {
+            $this->logError('install ' . $what, trim(strip_tags(str_replace(array('</p>', '<br />', '<br>'), "\n", $res['output']))));
+        } else {
+            $this->logInfo($what . ' (' . $version['file'] . ')');
+        }
         $this->json(array(
             'result'  => $res['errors'] == 0,
             'error'   => $res['errors'] ? trim(strip_tags(str_replace(array('</p>', '<br />', '<br>'), "\n", $res['output']))) : '',
@@ -213,31 +225,55 @@ class MyExtras
 
     private function actionInstallFile()
     {
+        $name = isset($_FILES['install_file']['name']) ? basename((string)$_FILES['install_file']['name']) : '';
+        $fail = function ($msg) use ($name) {
+            $this->logError('upload' . ($name !== '' ? ' ' . $name : ''), strip_tags(str_replace('<br>', "\n", $msg)));
+            die($msg);
+        };
         if (!$this->cfg['allow_upload']) {
-            die($this->lang['error_upload_disabled']);
+            $fail($this->lang['error_upload_disabled']);
         }
         if (!$this->checkToken()) {
-            die($this->lang['error_token']);
+            $fail($this->lang['error_token']);
         }
         if (empty($_FILES['install_file']) || $_FILES['install_file']['error'] !== UPLOAD_ERR_OK) {
-            die($this->lang['error_upload']);
+            $fail($this->lang['error_upload']);
         }
         if (strtolower(pathinfo($_FILES['install_file']['name'], PATHINFO_EXTENSION)) !== 'zip') {
-            die('Only ZIP files allowed');
+            $fail('Only ZIP files allowed');
         }
         $inst = new MyExtrasInstaller(MYX_WORK, $this->cfg['copy_dirs']);
         if (!$inst->begin() || !move_uploaded_file($_FILES['install_file']['tmp_name'], $inst->zipPath()) || !$inst->unpack()) {
             $err = $inst->errors ? implode('<br>', array_map('htmlspecialchars', $inst->errors)) : $this->lang['error_upload'];
             $inst->cleanup();
-            die($err);
+            $fail($err);
         }
-        $this->modx->logEvent(0, 1, 'MyExtras: upload ' . basename($_FILES['install_file']['name']), 'MyExtras');
         $res = myextras_run_fast_installer(MYX_PATH . 'installer');
         $inst->cleanup();
+        if ($res['errors']) {
+            $this->logError('upload ' . $name, trim(strip_tags(str_replace(array('</p>', '<br />', '<br>'), "\n", $res['output']))));
+        } else {
+            $this->logInfo('upload ' . $name);
+        }
         die($res['errors'] ? $res['output'] : $this->lang['install_file_success']);
     }
 
     // ------------------------------------------------------------------ helper
+
+    /** Installazione riuscita nel registro di sistema (parametro "Write installs to the system log") */
+    private function logInfo($msg)
+    {
+        if ($this->cfg['install_log']) {
+            $this->modx->logEvent(0, 1, 'MyExtras: ' . $msg, 'MyExtras');
+        }
+    }
+
+    /** Errore nel registro di sistema: sempre */
+    private function logError($what, $msg)
+    {
+        $this->modx->logEvent(0, 3, 'MyExtras: ' . $what . ' failed' . "\n" . $msg, 'MyExtras');
+    }
+
 
     /** Versioni installate, lette dal <strong>x.y</strong> nella descrizione (come lo Store originale). */
     private function installedVersions()
@@ -444,7 +480,7 @@ class MyExtras
         $keys = array('install', 'reinstall', 'update', 'installed', 'installed2', 'alert_overwrite', 'more', 'version',
             'date', 'author', 'downloads', 'homepage', 'no_packages', 'loading', 'install_error', 'install_ok', 'catalog_updated',
             'from_cache', 'type_snippet', 'type_plugin', 'type_module', 'type_package', 'type_other', 'updating_catalog',
-            'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'src_users', 'src_repos', 'src_json', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done');
+            'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'src_users', 'src_repos', 'src_json', 'new_extras', 'all_types', 'also_in', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done');
         $out = array();
         foreach ($keys as $k) {
             $out[$k] = isset($this->lang[$k]) ? $this->lang[$k] : $k;

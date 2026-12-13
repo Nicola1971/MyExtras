@@ -26,13 +26,18 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
   missing ones ([details](#favorites)).
 - **Featured**: catalog publishers can highlight extras (new or particularly interesting ones) with
   `"featured": true`; they get their own category and a badge on the card.
+- **New**: an automatic category with the extras whose latest version was released in the last days (30 by
+  default).
 - **Updates**: recognizes installed extras and their version, and groups those with a newer version in a
   category.
 - **Fast catalog**: opens instantly from the cache and refreshes in the background; respects the GitHub API limits
   ([details](#github-rate-limit-and-token)).
-- **Search, sorting and source filter**: sort by name or by date of the latest release; optionally, click a
+- **Search, sorting and filters**: sort by name or by date of the latest release, filter by element type
+  (snippets, plugins, modules…); optionally, click a
   source in the *Sources* panel to show only its extras. Sources are grouped into GitHub users/organizations,
   extra repositories (by owner) and JSON catalogs, and each group works as a filter too.
+- **Same extra in more sources** (for example a fork): the card shows a small icon and the details window lists
+  the other sources.
 - **Safer installation** than the original: the server only downloads packages listed in the catalog and only
   copies the allowed folders to the site ([details](#security-differences-from-the-original)).
 - **Coexists with Extras**: it uses its own folder, cache and GUID, so the original Store stays available.
@@ -64,10 +69,12 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
 | GitHub topic that marks favorites | evo-extra-fav | GitHub topic that makes a repository a favorite |
 | Catalog cache lifetime | 3600 | Seconds the catalog cache is valid (the "Refresh catalog" button ignores it) |
 | Cache lifetime after errors | 300 | If the last refresh had errors, the cache is only valid for these seconds |
+| Write installs to the system log | 1 | `1` = successful installations are written to the Evo system log. Installation errors are always logged |
 | Versions shown per package | 10 | Versions shown per package in the drop-down |
 | Package folders copied to the site | assets | Package folders copied to the site root; subfolders are accepted too (see *Manager themes*) |
 | Verify SSL certificates | 1 | Verification of HTTPS certificates (see the WAMP note) |
 | Allow install from ZIP file | 1 | Shows the "Install from file" panel |
+| New extras category (days since the latest release, 0 = off) | 30 | The *New* category lists the extras whose latest version was released in the last N days. `0` = no *New* category |
 | Default sort order | name | Initial order of the list: `name` or `date` (date of the latest release, newest first). The choice made with the selector is remembered by the browser |
 | Sources panel | hidden | What the *Sources* panel shows: `hidden` = only the *Refresh catalog* button, `list` = the configured sources, `filter` = the sources as a filter, grouped into GitHub users/organizations, extra repositories (by owner) and JSON catalogs. `filter` is useful mainly with JSON catalogs from different sites |
 

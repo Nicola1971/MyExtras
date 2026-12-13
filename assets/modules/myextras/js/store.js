@@ -45,13 +45,21 @@ var MyX = {
         // ricerca e ordinamento alti quanto i pulsanti della barra, con qualsiasi tema del manager
         var alignSort = function () {
             var h = $('#hide-side').outerHeight() || $('#store_search').outerHeight();
-            if (h) { $('#store_search, #store_sort').outerHeight(h); }
+            if (h) { $('#store_search, #store_sort, #store_type').outerHeight(h); }
         };
         alignSort();
         $(window).on('resize', alignSort);
         $('#store_sort').val(MyX.sort).on('change', function () {
             MyX.sort = $(this).val() === 'date' ? 'date' : 'name';
             try { localStorage.setItem('myextras_sort', MyX.sort); } catch (e) {}
+            MyX.renderList();
+        });
+
+        // filtro per tipo di elemento (tendina accanto all'ordinamento)
+        MyX.typeFilter = '';
+        $('#store_type').on('change', function () {
+            MyX.typeFilter = $(this).val() || '';
+            MyX.renderCategories();
             MyX.renderList();
         });
 
@@ -125,6 +133,8 @@ var MyX = {
                 MyX.categories = data.categories || [];
                 MyX.showErrors(data.errors || []);
                 $('#store_updated').text(MyX.L.catalog_updated + ': ' + data.updated + (data.cached ? ' (' + MyX.L.from_cache + ')' : ''));
+                MyX.findDuplicates();
+                MyX.renderTypes();
                 MyX.renderSources();
                 MyX.renderCategories();
                 MyX.renderList();
@@ -186,15 +196,16 @@ var MyX = {
     /** L'extra appartiene alla categoria e alla fonte scelte? */
     matches: function (it, cat) {
         if (!MyX.fromSource(it, MyX.srcFilter)) { return false; }
+        if (MyX.typeFilter && it.type !== MyX.typeFilter) { return false; }
         return cat === 'all' || (cat === 'updates' && it.cls === 'pack_update') || (cat === 'favorites' && it.favorite)
-            || (cat === 'featured' && it.featured) || it.cat === cat;
+            || (cat === 'featured' && it.featured) || (cat === 'new' && it.is_new) || it.cat === cat;
     },
 
     renderCategories: function () {
         var tpl = $('#tpl_category').html(), html = '', exists = false;
         $.each(MyX.categories, function (i, c) {
             // con una fonte scelta i conteggi si riferiscono a quella fonte; le categorie vuote si nascondono
-            if (MyX.srcFilter) {
+            if (MyX.srcFilter || MyX.typeFilter) {
                 var n = 0;
                 $.each(MyX.items, function (j, it) { if (MyX.matches(it, c.id)) { n++; } });
                 if (!n && c.id !== 'all') { return; }
@@ -208,12 +219,51 @@ var MyX = {
         // categorie proprie di MyExtras: icona davanti al nome
         $('.category_list a[data-id="favorites"]').before('<i class="fa fa-star myx-cat-icon"></i> ');
         $('.category_list a[data-id="featured"]').before('<i class="fa fa-certificate myx-cat-icon myx-cat-featured"></i> ');
+        $('.category_list a[data-id="new"]').before('<i class="fa fa-bolt myx-cat-icon myx-cat-new"></i> ');
         $('.category_list a[data-id="updates"]').before('<i class="fa fa-exclamation-triangle myx-cat-icon"></i> ');
         $('.category_list a[data-id="' + MyX.current + '"]').closest('li').addClass('active');
     },
 
     typeLabel: function (t) {
         return MyX.L['type_' + t] || t;
+    },
+
+    /** Tendina dei tipi: solo i tipi presenti nel catalogo; nascosta se ce n'è uno solo */
+    renderTypes: function () {
+        var order = ['snippet', 'plugin', 'module', 'package', 'other'], seen = {}, list = [];
+        $.each(MyX.items, function (i, it) { if (!seen[it.type]) { seen[it.type] = 1; list.push(it.type); } });
+        list.sort(function (a, b) {
+            var x = order.indexOf(a), y = order.indexOf(b);
+            x = x < 0 ? 99 : x; y = y < 0 ? 99 : y;
+            return x !== y ? x - y : (a < b ? -1 : 1);
+        });
+        if (!seen[MyX.typeFilter]) { MyX.typeFilter = ''; }
+        var html = '<option value="">' + MyX.esc(MyX.L.all_types || 'All types') + '</option>';
+        $.each(list, function (i, t) { html += '<option value="' + MyX.esc(t) + '">' + MyX.esc(MyX.typeLabel(t)) + '</option>'; });
+        $('#store_type').html(html).val(MyX.typeFilter);
+        $('.myx-type-wrap').toggle(list.length > 1);
+    },
+
+    /** Stesso extra in più fonti: stesso tipo e stesso nome nel manager (dup_key dal server) */
+    findDuplicates: function () {
+        var map = {};
+        $.each(MyX.items, function (i, it) { if (it.dup_key) { (map[it.dup_key] = map[it.dup_key] || []).push(it); } });
+        MyX.dupMap = map;
+    },
+    duplicatesOf: function (it) {
+        var all = it.dup_key && MyX.dupMap ? MyX.dupMap[it.dup_key] || [] : [];
+        return $.grep(all, function (o) { return o.id !== it.id; });
+    },
+
+    /** Provenienza leggibile: "GitHub · owner/repo" oppure "JSON · dominio" */
+    sourceLabel: function (it) {
+        var src = String(it.source || '');
+        if (src.indexOf('github:') === 0) { return 'GitHub · ' + src.substr(7); }
+        if (src.indexOf('json:') === 0) {
+            var loc = src.substr(5);
+            return 'JSON · ' + (/^https?:/i.test(loc) ? loc.replace(/^https?:\/\//i, '').split('/')[0].replace(/^www\./i, '') : loc);
+        }
+        return src;
     },
 
     /** Nome (A→Z) oppure data dell'ultima release (più recenti prima; senza data in fondo, per nome). */
@@ -241,7 +291,12 @@ var MyX = {
             var opts = $.map(it.versions, function (v) {
                 return '<option value="' + MyX.esc(v.version) + '">' + MyX.esc(v.label) + '</option>';
             }).join('');
-            html += MyX.fill(tpl, $.extend({}, it, { options: opts, type: MyX.typeLabel(it.type), cls: it.cls + (it.favorite ? ' is-favorite' : '') + (it.featured ? ' is-featured' : '') }));
+            var dups = MyX.duplicatesOf(it);
+            html += MyX.fill(tpl, $.extend({}, it, {
+                options: opts, type: MyX.typeLabel(it.type),
+                dup_title: dups.length ? MyX.L.also_in + ': ' + $.map(dups, MyX.sourceLabel).join(', ') : '',
+                cls: it.cls + (it.favorite ? ' is-favorite' : '') + (it.featured ? ' is-featured' : '') + (dups.length ? ' is-dup' : '')
+            }));
         });
         var list = $('.item_list');
         list.html(html || '<div class="col-sm-12"><p>' + MyX.esc(MyX.L.no_packages) + '</p></div>');
@@ -275,12 +330,15 @@ var MyX = {
 
     /** Titolo della categoria selezionata sopra la ricerca, con il numero di extras visibili. */
     updateTitle: function () {
-        var cur = MyX.current, title = '', icons = { all: 'fa-th', favorites: 'fa-star', featured: 'fa-certificate', updates: 'fa-exclamation-triangle' };
-        $.each(MyX.categories, function (i, c) { if (c.id === cur) { title = c.title; } });
+        var cur = MyX.current, title = '', icons = { all: 'fa-th', favorites: 'fa-star', featured: 'fa-certificate', 'new': 'fa-bolt', updates: 'fa-exclamation-triangle' };
+        var hint = '';
+        $.each(MyX.categories, function (i, c) { if (c.id === cur) { title = c.title; hint = c.hint || ''; } });
         var n = $('.item_list .catalog_item').filter(function () { return $(this).css('display') !== 'none'; }).length;
         var head = $('#myx_cat_title');
         head.find('.fa').attr('class', 'fa ' + (icons[cur] || 'fa-folder-open'));
         head.find('.myx-cat-name').text(title);
+        head.find('.myx-cat-hint').remove();
+        if (hint) { head.find('.myx-cat-name').after(' <small class="myx-cat-hint">' + MyX.esc(hint) + '</small>'); }
         head.find('.myx-cat-count').text(n);
     },
 
@@ -307,7 +365,8 @@ var MyX = {
         };
         var badges = '<span class="myx-modal-type">' + e(MyX.typeLabel(it.type)) + '</span>'
             + (it.favorite ? ' <span class="myx-modal-flag myx-modal-fav"><i class="fa fa-star"></i> ' + e(L.favorites) + '</span>' : '')
-            + (it.featured ? ' <span class="myx-modal-flag myx-modal-feat"><i class="fa fa-certificate"></i> ' + e(L.featured) + '</span>' : '');
+            + (it.featured ? ' <span class="myx-modal-flag myx-modal-feat"><i class="fa fa-certificate"></i> ' + e(L.featured) + '</span>' : '')
+            + (it.is_new ? ' <span class="myx-modal-flag myx-modal-new"><i class="fa fa-bolt"></i> ' + e(L.new_extras) + '</span>' : '');
         var html = '<div class="myx-modal-overlay"><div class="myx-modal" role="dialog" aria-modal="true" aria-labelledby="myx_modal_title">'
             + '<button type="button" class="myx-modal-close" title="' + e(L.close) + '" aria-label="' + e(L.close) + '">&times;</button>'
             + '<div class="myx-modal-head">'
@@ -322,6 +381,7 @@ var MyX = {
             + row('fa-user', L.author, it.author)
             + row('fa-download', L.downloads, it.downloads)
             + (srcHtml ? '<li><i class="fa fa-database"></i><span>' + e(L.source) + '</span><strong>' + srcHtml + '</strong></li>' : '')
+            + row('fa-clone', L.also_in, $.map(MyX.duplicatesOf(it), MyX.sourceLabel).join(', '))
             + '</ul>'
             + (it.homepage ? '<div class="myx-modal-foot"><a class="btn btn-secondary" href="' + e(it.homepage) + '" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> ' + e(L.homepage) + '</a></div>' : '')
             + '</div></div>';
