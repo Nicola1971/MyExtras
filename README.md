@@ -117,7 +117,7 @@ install/assets/modules/myextras.tpl   ← read by the installer (docblock @name,
 | Field | Meaning |
 |---|---|
 | `name` | Name shown in the store. If missing: the repository name |
-| `type` | Installation type: `snippet`, `plugin`, `module` → fast installation; `package` (package with several element types) → installer with options in a window. If missing, the extra is listed as **Other** and also uses the installer with options. Case and plural are ignored (`Plugins` = `plugin`); any other value (e.g. `Widgets`) makes the extra **Other** and, if it has no `category`, is used as its category |
+| `type` | Installation type: `snippet`, `chunk`, `plugin`, `module`, `template`, `tv` → fast installation; `package` (package with several element types) → installer with options in a window. If missing, the extra is listed as **Other** and also uses the installer with options. Case and plural are ignored (`Plugins` = `plugin`); any other value (e.g. `Widgets`) makes the extra **Other** and, if it has no `category`, is used as its category |
 | `name_in_evo` | Exact name of the element in the manager, used to detect whether the extra is installed, which version, and whether there is an update. If missing: `name`. `name_in_modx`, the name used by the original Store, is accepted too |
 | `category` | Usage category, free text: the group the extra appears in, in the categories column. For example the Extras categories: *Widgets*, *Resources*, *Users*, *Commerce*, *Gallery*, *Manager*, *Core*… If missing, the extra is grouped by type (Snippets, Plugins, Modules, Packages, Other) |
 | `description` | Short description. If missing: the repository description on GitHub |
@@ -128,7 +128,7 @@ install/assets/modules/myextras.tpl   ← read by the installer (docblock @name,
 | `hidden` | `true` to exclude the repository from the store |
 | `asset` | Name (or pattern, e.g. `*-install.zip`) of the asset to use when a release has more than one |
 | `version` | Version shown when the default branch is used (repository without releases or tags) |
-| `element_type` | Only for `package`, and unrelated to categories: the **element type** (`snippet`, `plugin` or `module`) whose name is in `name_in_evo`, so that the module can detect the installed version. Example: a package with a main snippet plus chunks and TVs → `"type": "package"`, `"element_type": "snippet"`, `"name_in_evo": "SnippetName"` |
+| `element_type` | Only for `package`, and unrelated to categories: the **element type** (`snippet`, `chunk`, `plugin`, `module`, `template` or `tv`) whose name is in `name_in_evo`, so that the module can detect the installed version. Example: a package with a main snippet plus chunks and TVs → `"type": "package"`, `"element_type": "snippet"`, `"name_in_evo": "SnippetName"` |
 
 ### Extra image
 

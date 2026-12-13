@@ -244,7 +244,8 @@ class MyExtrasCatalog
             $isFav = !empty($p['favorite']) || (isset($p['key']) && in_array(strtolower($p['key']), $favs, true));
             $latest = $p['versions'][0]['version'];
             $checkType = $p['element_type'] !== '' ? $p['element_type'] : $p['type'];
-            $map = array('snippet' => 'snippets', 'plugin' => 'plugins', 'module' => 'modules');
+            $map = array('snippet' => 'snippets', 'plugin' => 'plugins', 'module' => 'modules',
+                'chunk' => 'chunks', 'template' => 'templates', 'tv' => 'tvs');
             $current = '';
             $state = 'pack_install';
             if (isset($map[$checkType]) && isset($installed[$map[$checkType]][$p['name_in_evo']])) {

@@ -118,7 +118,7 @@ install/assets/modules/myextras.tpl   ← letto dall'installer (docblock @name, 
 | Campo | Significato |
 |---|---|
 | `name` | Nome mostrato nello store. Se manca: il nome del repository |
-| `type` | Tipo di installazione: `snippet`, `plugin`, `module` → installazione veloce; `package` (pacchetto con più tipi di elementi) → installer con opzioni in una finestra. Se manca, l'extra compare come **Altro** e usa anch'esso l'installer con opzioni. Maiuscole e plurali sono ignorati (`Plugins` = `plugin`); qualsiasi altro valore (es. `Widgets`) rende l'extra **Altro** e, se non ha una `category`, diventa la sua categoria |
+| `type` | Tipo di installazione: `snippet`, `chunk`, `plugin`, `module`, `template`, `tv` → installazione veloce; `package` (pacchetto con più tipi di elementi) → installer con opzioni in una finestra. Se manca, l'extra compare come **Altro** e usa anch'esso l'installer con opzioni. Maiuscole e plurali sono ignorati (`Plugins` = `plugin`); qualsiasi altro valore (es. `Widgets`) rende l'extra **Altro** e, se non ha una `category`, diventa la sua categoria |
 | `name_in_evo` | Nome esatto dell'elemento nel manager, usato per riconoscere se l'extra è installato, con quale versione, e se c'è un aggiornamento. Se manca: `name`. È accettato anche `name_in_modx`, il nome usato dallo Store originale |
 | `category` | Categoria d'uso, testo libero: è il gruppo in cui l'extra compare nella colonna delle categorie. Per esempio le categorie di Extras: *Widgets*, *Resources*, *Users*, *Commerce*, *Gallery*, *Manager*, *Core*… Se manca, l'extra viene raggruppato per tipo (Snippet, Plugin, Moduli, Pacchetti, Altro) |
 | `description` | Descrizione breve. Se manca: la descrizione del repository su GitHub |
@@ -129,7 +129,7 @@ install/assets/modules/myextras.tpl   ← letto dall'installer (docblock @name, 
 | `hidden` | `true` per escludere il repository dallo store |
 | `asset` | Nome (o pattern, es. `*-install.zip`) dell'asset da usare quando una release ne ha più di uno |
 | `version` | Versione da mostrare quando si usa il branch principale (repository senza release né tag) |
-| `element_type` | Solo per i `package`, e non riguarda le categorie: indica il **tipo dell'elemento** (`snippet`, `plugin` o `module`) il cui nome è in `name_in_evo`, così il modulo può riconoscere la versione installata. Esempio: un pacchetto con uno snippet principale più chunk e TV → `"type": "package"`, `"element_type": "snippet"`, `"name_in_evo": "NomeSnippet"` |
+| `element_type` | Solo per i `package`, e non riguarda le categorie: indica il **tipo dell'elemento** (`snippet`, `chunk`, `plugin`, `module`, `template` o `tv`) il cui nome è in `name_in_evo`, così il modulo può riconoscere la versione installata. Esempio: un pacchetto con uno snippet principale più chunk e TV → `"type": "package"`, `"element_type": "snippet"`, `"name_in_evo": "NomeSnippet"` |
 
 ### Immagine dell'extra
 

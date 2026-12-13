@@ -395,6 +395,8 @@ class MyExtrasGithubSource
         $map = array(
             'snippet' => 'snippet', 'snippets' => 'snippet', 'plugin' => 'plugin', 'plugins' => 'plugin',
             'module' => 'module', 'modules' => 'module', 'package' => 'package', 'packages' => 'package',
+            'chunk' => 'chunk', 'chunks' => 'chunk', 'template' => 'template', 'templates' => 'template',
+            'tv' => 'tv', 'tvs' => 'tv', 'template variable' => 'tv', 'template variables' => 'tv',
             'other' => 'other', '' => 'other',
         );
         if (isset($map[$t])) {

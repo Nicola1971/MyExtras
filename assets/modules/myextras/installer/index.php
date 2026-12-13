@@ -58,7 +58,7 @@ if (!isset($myxModes[$myxMode])) {
     $myxMode = isset($modx->config['manager_theme_mode']) ? (int)$modx->config['manager_theme_mode'] : 0;
 }
 $myxDark = $myxMode === 4;
-$myxVer = defined('MYX_VERSION') ? MYX_VERSION : @filemtime($modulePath.'/style.css');
+$myxVer = (int)@filemtime($modulePath.'/style.css'); // data di modifica: niente CSS vecchio nella cache del browser
 echo '<!DOCTYPE html>
 <html><head><title>Install</title>
 <meta charset="utf-8" />

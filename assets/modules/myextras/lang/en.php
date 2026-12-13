@@ -27,6 +27,9 @@ $_Lang['type_plugin'] = 'Plugins';
 $_Lang['type_module'] = 'Modules';
 $_Lang['type_other'] = 'Other';
 $_Lang['type_package'] = 'Packages';
+$_Lang['type_chunk'] = 'Chunks';
+$_Lang['type_template'] = 'Templates';
+$_Lang['type_tv'] = 'TVs';
 
 $_Lang['install'] = 'Install';
 $_Lang['reinstall'] = 'Reinstall';

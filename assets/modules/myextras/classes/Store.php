@@ -105,6 +105,9 @@ class MyExtras
             'manager_theme'  => $theme,
             'store_name'     => $this->cfg['store_name'] !== '' ? htmlspecialchars($this->cfg['store_name'], ENT_QUOTES, 'UTF-8') : $L['store_name'],
             'v'              => MYX_VERSION,
+            // versione + data di modifica: il browser riprende CSS e JS anche se cambiano a parità di versione
+            'v_css'          => MYX_VERSION . '-' . (int)@filemtime(MYX_PATH . 'css/style.css'),
+            'v_js'           => MYX_VERSION . '-' . (int)@filemtime(MYX_PATH . 'js/store.js'),
             'module_icon'    => $this->cfg['module_icon'],
             'token'          => $this->token(),
             'evo_token'      => htmlspecialchars($this->evoCsrfToken(), ENT_QUOTES, 'UTF-8'),
@@ -279,9 +282,21 @@ class MyExtras
     private function installedVersions()
     {
         $out = array();
-        foreach (array('snippets', 'plugins', 'modules') as $t) {
+        // tipo => tabella, colonna del nome (l'installer scrive la versione come <strong>x.y</strong> nella descrizione)
+        $tables = array(
+            'snippets'  => array('site_snippets', 'name'),
+            'plugins'   => array('site_plugins', 'name'),
+            'modules'   => array('site_modules', 'name'),
+            'chunks'    => array('site_htmlsnippets', 'name'),
+            'templates' => array('site_templates', 'templatename'),
+            'tvs'       => array('site_tmplvars', 'name'),
+        );
+        foreach ($tables as $t => $def) {
             $out[$t] = array();
-            $rs = $this->modx->db->select('name, description', $this->modx->getFullTableName('site_' . $t));
+            $rs = $this->modx->db->select($def[1] . ' AS name, description', $this->modx->getFullTableName($def[0]));
+            if (!$rs) {
+                continue;
+            }
             while ($row = $this->modx->db->getRow($rs)) {
                 // anche la versione installata senza "v" iniziale (@version v1.2 → 1.2)
                 $out[$t][$row['name']] = preg_match('#<strong>(.*?)</strong>#s', (string)$row['description'], $m)
@@ -479,7 +494,7 @@ class MyExtras
     {
         $keys = array('install', 'reinstall', 'update', 'installed', 'installed2', 'alert_overwrite', 'more', 'version',
             'date', 'author', 'downloads', 'homepage', 'no_packages', 'loading', 'install_error', 'install_ok', 'catalog_updated',
-            'from_cache', 'type_snippet', 'type_plugin', 'type_module', 'type_package', 'type_other', 'updating_catalog',
+            'from_cache', 'type_snippet', 'type_plugin', 'type_module', 'type_package', 'type_other', 'type_chunk', 'type_template', 'type_tv', 'updating_catalog',
             'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'src_users', 'src_repos', 'src_json', 'new_extras', 'all_types', 'also_in', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done');
         $out = array();
         foreach ($keys as $k) {

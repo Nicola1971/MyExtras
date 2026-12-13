@@ -230,7 +230,7 @@ var MyX = {
 
     /** Tendina dei tipi: solo i tipi presenti nel catalogo; nascosta se ce n'è uno solo */
     renderTypes: function () {
-        var order = ['snippet', 'plugin', 'module', 'package', 'other'], seen = {}, list = [];
+        var order = ['snippet', 'chunk', 'plugin', 'module', 'template', 'tv', 'package', 'other'], seen = {}, list = [];
         $.each(MyX.items, function (i, it) { if (!seen[it.type]) { seen[it.type] = 1; list.push(it.type); } });
         list.sort(function (a, b) {
             var x = order.indexOf(a), y = order.indexOf(b);
