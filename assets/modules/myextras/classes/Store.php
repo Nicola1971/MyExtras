@@ -293,14 +293,26 @@ class MyExtras
         );
         foreach ($tables as $t => $def) {
             $out[$t] = array();
-            $rs = $this->modx->db->select($def[1] . ' AS name, description', $this->modx->getFullTableName($def[0]));
+            // l'installer, aggiornando un plugin, disattiva la copia vecchia e ne inserisce una nuova con lo stesso
+            // nome: vale la copia attiva più recente (ordine per id, le disattivate solo se non ce n'è una attiva)
+            $hasDisabled = in_array($t, array('plugins', 'modules'), true);
+            $cols = $def[1] . ' AS name, description' . ($hasDisabled ? ', disabled' : '');
+            $rs = $this->modx->db->select($cols, $this->modx->getFullTableName($def[0]), '', 'id ASC');
             if (!$rs) {
                 continue;
             }
+            $active = array();
             while ($row = $this->modx->db->getRow($rs)) {
+                $on = !$hasDisabled || empty($row['disabled']);
+                if (!$on && !empty($active[$row['name']])) {
+                    continue;
+                }
                 // anche la versione installata senza "v" iniziale (@version v1.2 → 1.2)
                 $out[$t][$row['name']] = preg_match('#<strong>(.*?)</strong>#s', (string)$row['description'], $m)
                     ? MyExtrasGithubSource::cleanVersion(strip_tags($m[1])) : '';
+                if ($on) {
+                    $active[$row['name']] = true;
+                }
             }
         }
         return $out;
