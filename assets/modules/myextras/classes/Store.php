@@ -66,13 +66,16 @@ class MyExtras
             'install_log'      => $bool('install_log', true),
             'new_days'         => max(0, $int('new_days', 30)),
             'max_versions'     => $int('max_versions', 10),
+            // extra senza immagine: immagine predefinita del tipo (type) o avatar del proprietario GitHub (avatar)
+            'missing_image'    => (isset($p['missing_image']) && $p['missing_image'] === 'avatar') ? 'avatar' : 'type',
             'copy_dirs'        => $copy ? $copy : array('assets'),
             'ssl_verify'       => $bool('ssl_verify', true),
             'allow_upload'     => $bool('allow_upload', true),
             // riquadro delle fonti: hidden (solo il pulsante di aggiornamento), list (elenco), filter (filtro per fonte)
             'sources_display'  => (isset($p['sources_display']) && in_array($p['sources_display'], array('hidden', 'list', 'filter'), true))
                 ? $p['sources_display'] : 'hidden',
-            'sort_default'     => (isset($p['sort_default']) && $p['sort_default'] === 'date') ? 'date' : 'name',
+            'sort_default'     => (isset($p['sort_default']) && in_array($p['sort_default'], array('name', 'name_desc', 'date', 'date_asc'), true))
+                ? $p['sort_default'] : 'name',
         );
     }
 
@@ -87,6 +90,15 @@ class MyExtras
                 break;
             case 'install_file':
                 $this->actionInstallFile();
+                break;
+            case 'uninstall_preview':
+                $this->actionUninstallPreview();
+                break;
+            case 'uninstall':
+                $this->actionUninstall();
+                break;
+            case 'readme':
+                $this->actionReadme();
                 break;
             default:
                 $this->actionView();
@@ -224,6 +236,257 @@ class MyExtras
             'title'   => $pkg['title'],
             'version' => $version['version'],
         ));
+    }
+
+    /**
+     * Anteprima della disinstallazione: scarica il pacchetto della versione installata (o l'ultima) e ne elenca
+     * componenti presenti nel manager e file presenti nel sito. Se l'archivio non si scarica, si ripiega sul solo
+     * elemento indicato da tipo e name_in_evo. L'elenco resta in sessione: la rimozione accetta solo quello.
+     */
+    private function actionUninstallPreview()
+    {
+        if (!$this->checkToken()) {
+            $this->json(array('result' => false, 'error' => $this->lang['error_token']));
+        }
+        $pkg = $this->findPackage(isset($_REQUEST['pkg']) ? (string)$_REQUEST['pkg'] : '');
+        if (!$pkg) {
+            $this->json(array('result' => false, 'error' => $this->lang['error_not_in_catalog']));
+        }
+        $checkType = $pkg['element_type'] !== '' ? $pkg['element_type'] : $pkg['type'];
+        $plural = array('snippet' => 'snippets', 'plugin' => 'plugins', 'module' => 'modules', 'chunk' => 'chunks',
+            'template' => 'templates', 'tv' => 'tvs');
+        $installed = $this->installedVersions();
+        $cur = isset($plural[$checkType]) && isset($installed[$plural[$checkType]][$pkg['name_in_evo']])
+            ? (string)$installed[$plural[$checkType]][$pkg['name_in_evo']] : '';
+        $version = $pkg['versions'][0];
+        foreach ($pkg['versions'] as $v) {
+            if ($cur !== '' && (string)$v['version'] === $cur) {
+                $version = $v;
+                break;
+            }
+        }
+
+        $un = new MyExtrasUninstaller($this->modx, $this->cfg['copy_dirs']);
+        $components = array();
+        $files = array();
+        $fromPackage = false;
+        $zip = MYX_WORK . 'uninstall.zip';
+        @unlink($zip);
+        $accept = !empty($version['accept']) ? $version['accept'] : 'application/octet-stream, application/zip, */*';
+        if ($this->http->downloadZip($version['file'], $zip, $accept)) {
+            $read = $un->readZip($zip);
+            if ($read) {
+                $components = $read['components'];
+                $files = $read['files'];
+                $fromPackage = true;
+            }
+        }
+        @unlink($zip);
+        if (!$fromPackage && isset($plural[$checkType]) && $pkg['name_in_evo'] !== '') {
+            $components = array(array($checkType, $pkg['name_in_evo']));
+        }
+        $list = $un->describe($components);
+        $files = $fromPackage ? $un->existingFiles($files) : array();
+        $_SESSION['myextras_uninstall'] = array(
+            'pkg'        => $pkg['id'],
+            'title'      => $pkg['title'],
+            'components' => array_map(function ($c) { return $c['key']; }, $list),
+            'files'      => $files,
+        );
+        $this->json(array(
+            'result'       => true,
+            'title'        => $pkg['title'],
+            'version'      => $version['version'],
+            'from_package' => $fromPackage,
+            'components'   => $list,
+            'files'        => $files,
+        ));
+    }
+
+    /** Disinstallazione: solo componenti e file dell'ultima anteprima di questo extra */
+    private function actionUninstall()
+    {
+        $prev = isset($_SESSION['myextras_uninstall']) ? $_SESSION['myextras_uninstall'] : null;
+        $pkgId = isset($_REQUEST['pkg']) ? (string)$_REQUEST['pkg'] : '';
+        $what = 'uninstall ' . ($prev ? $prev['title'] : $pkgId);
+        if (!$this->checkToken() || !$prev || $prev['pkg'] !== $pkgId) {
+            $this->logError($what, $this->lang['error_token']);
+            $this->json(array('result' => false, 'error' => $this->lang['error_token']));
+        }
+        $want = isset($_REQUEST['components']) ? (array)$_REQUEST['components'] : array();
+        $wantFiles = isset($_REQUEST['files']) ? (array)$_REQUEST['files'] : array();
+        $components = array();
+        foreach ($want as $k) {
+            if (in_array((string)$k, $prev['components'], true)) {
+                $components[] = explode('|', (string)$k, 2);
+            }
+        }
+        $files = array_values(array_intersect($prev['files'], array_map('strval', $wantFiles)));
+        unset($_SESSION['myextras_uninstall']);
+        if (!$components && !$files) {
+            $this->json(array('result' => false, 'error' => $this->lang['uninst_nothing']));
+        }
+        $un = new MyExtrasUninstaller($this->modx, $this->cfg['copy_dirs']);
+        $slug = preg_replace('/[^a-z0-9_-]+/i', '-', $prev['pkg']);
+        $res = $un->remove($components, $files, MYX_WORK . 'backup/' . date('Ymd-His') . '-' . $slug);
+        $summary = $prev['title'] . ': ' . implode(', ', $res['removed'])
+            . ($res['files'] ? ' + ' . $res['files'] . ' file' : '') . ' (backup: ' . $res['backup'] . ')';
+        if ($res['errors'] || $res['skipped']) {
+            $this->logError($what, $summary . "\n" . implode("\n", array_merge($res['skipped'], $res['errors'])));
+        } else {
+            $this->logInfo('uninstall ' . $summary);
+        }
+        $this->json(array('result' => empty($res['errors']), 'removed' => $res['removed'], 'skipped' => $res['skipped'],
+            'files' => $res['files'], 'errors' => $res['errors'], 'backup' => $res['backup']));
+    }
+
+    /**
+     * README dell'extra in HTML: README.md del repository GitHub (raw, fuori dal limite API) o il file indicato dal
+     * catalogo JSON. Markdown convertito con Parsedown, HTML ripulito (solo tag e attributi innocui), link e
+     * immagini relativi riscritti verso la fonte. Cache su file di 6 ore.
+     */
+    private function actionReadme()
+    {
+        if (!$this->checkToken()) {
+            $this->json(array('result' => false, 'error' => $this->lang['error_token']));
+        }
+        $pkg = $this->findPackage(isset($_REQUEST['pkg']) ? (string)$_REQUEST['pkg'] : '');
+        if (!$pkg) {
+            $this->json(array('result' => false, 'error' => $this->lang['error_not_in_catalog']));
+        }
+        $urls = array();
+        if (strpos($pkg['source'], 'github:') === 0) {
+            $repo = substr($pkg['source'], 7);
+            $raw = MyExtrasGithubSource::$raw . '/' . $repo . '/HEAD/';
+            foreach (array('README.md', 'readme.md', 'Readme.md', 'README.MD') as $f) {
+                $urls[] = array($raw . $f, $raw, 'https://github.com/' . $repo . '/blob/HEAD/');
+            }
+        } elseif (!empty($pkg['readme'])) {
+            $base = preg_replace('#[^/]*$#', '', strtok($pkg['readme'], '?#'));
+            $urls[] = array($pkg['readme'], $base, $base);
+        } elseif (($repo = MyExtrasGithubSource::githubRepo(isset($pkg['homepage']) ? $pkg['homepage'] : '')) !== '') {
+            // catalogo JSON senza "readme": README del repository GitHub indicato in homepage
+            $raw = MyExtrasGithubSource::$raw . '/' . $repo . '/HEAD/';
+            foreach (array('README.md', 'readme.md', 'Readme.md', 'README.MD') as $f) {
+                $urls[] = array($raw . $f, $raw, 'https://github.com/' . $repo . '/blob/HEAD/');
+            }
+        }
+        if (!$urls) {
+            $this->json(array('result' => false, 'error' => $this->lang['readme_missing']));
+        }
+        $cache = MYX_WORK . 'readme-' . md5($pkg['id'] . '|' . $urls[0][0]) . '.html';
+        if (is_file($cache) && filemtime($cache) > time() - 6 * 3600 && empty($_REQUEST['refresh'])) {
+            $this->json(array('result' => true, 'title' => $pkg['title'], 'html' => file_get_contents($cache)));
+        }
+        $md = null;
+        foreach ($urls as $u) {
+            $md = $this->http->get($u[0], "text/plain, text/markdown, */*");
+            if ($md !== null && $md !== '') {
+                break;
+            }
+        }
+        if ($md === null || $md === '') {
+            $this->json(array('result' => false, 'error' => $this->lang['readme_missing']));
+        }
+        if (!class_exists('Parsedown')) {
+            require_once MYX_PATH . 'classes/lib/Parsedown.php';
+        }
+        $pd = new Parsedown();
+        $html = self::cleanReadme($pd->text($md), $u[1], $u[2]);
+        @file_put_contents($cache, $html);
+        $this->json(array('result' => true, 'title' => $pkg['title'], 'html' => $html));
+    }
+
+    /** HTML del README: tag e attributi ammessi, niente script o eventi, URL relativi resi assoluti */
+    public static function cleanReadme($html, $rawBase, $linkBase)
+    {
+        if (!class_exists('DOMDocument') || trim($html) === '') {
+            return nl2br(htmlspecialchars(strip_tags($html), ENT_QUOTES, 'UTF-8'));
+        }
+        $allowed = array('h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'hr', 'strong', 'b', 'em', 'i', 'u', 's', 'del',
+            'code', 'pre', 'blockquote', 'ul', 'ol', 'li', 'a', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
+            'div', 'span', 'sup', 'sub', 'kbd', 'details', 'summary', 'picture', 'source');
+        $attrs = array('href', 'src', 'srcset', 'alt', 'title', 'width', 'height', 'align', 'colspan', 'rowspan', 'class');
+        $doc = new DOMDocument();
+        libxml_use_internal_errors(true);
+        $doc->loadHTML('<?xml encoding="UTF-8"><div id="myx-readme-root">' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        libxml_clear_errors();
+        $abs = function ($url, $base) {
+            $url = trim($url);
+            if ($url === '' || $url[0] === '#' || preg_match('#^(https?:|mailto:|data:image/)#i', $url)) {
+                return $url;
+            }
+            if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $url) || strpos($url, '//') === 0) {
+                return '';   // javascript:, vbscript:, ecc.
+            }
+            return $base . ltrim(preg_replace('#^\./#', '', $url), '/');
+        };
+        $walk = function ($node) use (&$walk, $allowed, $attrs, $abs, $rawBase, $linkBase) {
+            for ($i = $node->childNodes->length - 1; $i >= 0; $i--) {
+                $child = $node->childNodes->item($i);
+                if ($child->nodeType === XML_COMMENT_NODE || $child->nodeType === XML_PI_NODE) {
+                    $node->removeChild($child);
+                    continue;
+                }
+                if ($child->nodeType !== XML_ELEMENT_NODE) {
+                    continue;
+                }
+                $tag = strtolower($child->nodeName);
+                if (in_array($tag, array('script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'link', 'meta'), true)) {
+                    $node->removeChild($child);
+                    continue;
+                }
+                $walk($child);
+                if (!in_array($tag, $allowed, true)) {
+                    while ($child->firstChild) {
+                        $node->insertBefore($child->firstChild, $child);
+                    }
+                    $node->removeChild($child);
+                    continue;
+                }
+                for ($a = $child->attributes->length - 1; $a >= 0; $a--) {
+                    $name = strtolower($child->attributes->item($a)->nodeName);
+                    if (!in_array($name, $attrs, true)) {
+                        $child->removeAttribute($child->attributes->item($a)->nodeName);
+                    }
+                }
+                if ($child->hasAttribute('src')) {
+                    $child->setAttribute('src', $abs($child->getAttribute('src'), $rawBase));
+                }
+                if ($child->hasAttribute('srcset')) {
+                    $child->removeAttribute('srcset');
+                }
+                if ($tag === 'a') {
+                    $href = $abs($child->getAttribute('href'), $linkBase);
+                    $child->setAttribute('href', $href === '' ? '#' : $href);
+                    if ($href !== '' && $href[0] !== '#') {
+                        $child->setAttribute('target', '_blank');
+                        $child->setAttribute('rel', 'noopener');
+                    }
+                }
+            }
+        };
+        $root = $doc->getElementById('myx-readme-root');
+        if (!$root) {
+            return '';
+        }
+        $walk($root);
+        $out = '';
+        foreach ($root->childNodes as $c) {
+            $out .= $doc->saveHTML($c);
+        }
+        return $out;
+    }
+
+    private function findPackage($id)
+    {
+        $data = $this->catalog->load(false);
+        foreach ($data['packages'] as $p) {
+            if ($p['id'] === $id) {
+                return $p;
+            }
+        }
+        return null;
     }
 
     private function actionInstallFile()
@@ -507,7 +770,7 @@ class MyExtras
         $keys = array('install', 'reinstall', 'update', 'installed', 'installed2', 'alert_overwrite', 'more', 'version',
             'date', 'author', 'downloads', 'homepage', 'no_packages', 'loading', 'install_error', 'install_ok', 'catalog_updated',
             'from_cache', 'type_snippet', 'type_plugin', 'type_module', 'type_package', 'type_other', 'type_chunk', 'type_template', 'type_tv', 'updating_catalog',
-            'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'src_users', 'src_repos', 'src_json', 'new_extras', 'all_types', 'also_in', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done');
+            'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'src_users', 'src_repos', 'src_json', 'new_extras', 'all_types', 'also_in', 'uninstall', 'uninst_title', 'uninst_intro', 'uninst_preparing', 'uninst_no_archive', 'uninst_components', 'uninst_none', 'uninst_copies', 'uninst_files', 'uninst_remove_files', 'uninst_files_hint', 'uninst_confirm', 'uninst_cancel', 'uninst_tv_used', 'uninst_tpl_used', 'uninst_tv_confirm', 'uninst_nothing', 'uninst_done', 'uninst_skipped', 'uninst_backup', 'uninst_failed', 'readme', 'readme_missing', 'loading', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done');
         $out = array();
         foreach ($keys as $k) {
             $out[$k] = isset($this->lang[$k]) ? $this->lang[$k] : $k;
@@ -563,7 +826,9 @@ function myextras_run_fast_installer($installerDir)
 function myextras_theme_class($modx)
 {
     $modes = array(1 => 'lightness', 2 => 'light', 3 => 'dark', 4 => 'darkness');
-    $m = isset($_COOKIE['MODX_themeMode']) ? (int)$_COOKIE['MODX_themeMode'] : 0;
+    // cookie del pulsante del tema: EVO_themeMode da Evo 3.5, MODX_themeMode nelle versioni precedenti
+    $m = isset($_COOKIE['EVO_themeMode']) ? (int)$_COOKIE['EVO_themeMode']
+        : (isset($_COOKIE['MODX_themeMode']) ? (int)$_COOKIE['MODX_themeMode'] : 0);
     if (!isset($modes[$m])) {
         $m = isset($modx->config['manager_theme_mode']) ? (int)$modx->config['manager_theme_mode'] : 0;
     }

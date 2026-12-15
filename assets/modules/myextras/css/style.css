@@ -707,3 +707,85 @@ body.darkness .fancybox-skin { background: #262a30 !important; }
 .catalog_item.is-dup .myx-dup:first-child { margin-left: 0; }
 .myx .myx-cat-hint { color: #999; font-weight: normal; }
 .myx .myx-list-head h2 .myx-cat-hint { font-size: 55%; }
+
+/* ---------- 1.5.9: barra più alta, pulsanti più comodi (come l'Extras di Evo 3.5) ---------- */
+/* barra: comprimi colonna > ricerca > ordinamento > tipo > Aggiorna catalogo > elenco > 3 per riga (1.5.9) */
+.myx .myx-toolbar { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; }
+.myx .myx-toolbar > * { flex: none; height: 40px !important; min-height: 40px; margin: 0 !important; border-radius: 4px !important; }
+.myx .myx-toolbar #store_search { flex: 1 1 200px; min-width: 160px; width: auto; padding: 0 12px; font-size: 14px; }
+.myx .myx-toolbar select.form-control { width: auto; padding: 0 36px 0 10px !important; font-size: 14px; cursor: pointer;
+  background-size: 14px !important; background-position: right 10px center !important; }
+.myx .myx-toolbar .btn { padding: 0 14px !important; line-height: 38px; }
+.myx .myx-toolbar #store_refresh .fa { margin-right: 2px; }
+.darkness.myx .myx-toolbar select.form-control { border-color: #414449 !important; }
+@media (max-width: 1100px) { .myx .myx-toolbar .myx-refresh-label { display: none; } }
+.myx .catalog_item .btn { padding: 6px 12px; }
+.myx .catalog_item .btn-sm { padding: 5px 10px; }
+.myx #install_file_submit { padding: 6px 12px; }
+.myx #myx_fav_install { padding: 7px 14px; font-size: 14px; }
+
+/* pulsante Disinstalla: solo sugli extras installati */
+.catalog_item .item-delete { display: none; margin-left: 6px; }
+.catalog_item.pack_reinstall .item-delete, .catalog_item.pack_update .item-delete { display: inline-block; }
+
+/* finestre: corpo, disinstallazione, README */
+.myx-modal-body { margin-top: 10px; }
+.myx-modal-body h4 { margin: 16px 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--myx-accent); }
+.myx-muted { color: #888; }
+.myx-modal.myx-uninstall { max-width: 620px; }
+.myx-un-group { margin-bottom: 8px; }
+.myx-un-group > strong { display: block; margin: 6px 0 4px; }
+.myx-un-row { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 6px; padding: 8px 10px; border: 1px solid #e3e3e3; border-radius: 4px; background: #fafafa; font-weight: normal; cursor: pointer; }
+.myx-un-row input { margin-top: 4px; flex: none; }
+.myx-un-row.is-blocked { opacity: .7; cursor: not-allowed; }
+.myx-un-row .myx-version { font-size: 11px; }
+.myx-un-warn { color: #c9302c; }
+.myx-un-ok { color: #3c9a2f; font-weight: 600; }
+.myx-un-filelist { max-height: 140px; overflow: auto; margin: 0 0 8px; padding: 6px 10px; border: 1px solid #e3e3e3; border-radius: 4px; font: 12px/1.5 Consolas, Menlo, monospace; color: #666; }
+.myx-un-foot { text-align: right; }
+.myx-modal.myx-readme { max-width: 860px; max-height: calc(100vh - 60px); display: flex; flex-direction: column; }
+.myx-readme .myx-modal-body { overflow: auto; padding-right: 6px; }
+.myx-readme-body img { max-width: 100%; height: auto; }
+.myx-readme-body pre { padding: 10px; background: #f6f8fa; border-radius: 4px; overflow: auto; }
+.myx-readme-body code { font-size: 90%; }
+.myx-readme-body table { border-collapse: collapse; margin: 0 0 12px; }
+.myx-readme-body th, .myx-readme-body td { padding: 4px 8px; border: 1px solid #ddd; }
+.myx-readme-body h1 { font-size: 22px; } .myx-readme-body h2 { font-size: 18px; } .myx-readme-body h3 { font-size: 16px; }
+.darkness .myx-un-row { background: #30343c; border-color: #444; }
+.darkness .myx-un-filelist { border-color: #444; color: #aaa; }
+.darkness .myx-readme-body pre { background: #1f2228; }
+.darkness .myx-readme-body th, .darkness .myx-readme-body td { border-color: #444; }
+
+/* immagini predefinite per tipo (extras senza immagine, o con un'immagine che non si carica) */
+.myx-type-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; aspect-ratio: 2 / 1; color: #fff; background: linear-gradient(135deg, var(--tile-a), var(--tile-b)); overflow: hidden; }
+.myx-type-tile::after { content: ""; position: absolute; right: -12%; bottom: -40%; width: 55%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,.08); }
+.myx-type-tile .fa { position: relative; z-index: 1; font-size: 52px; line-height: 1; opacity: .95; }
+.catalog_thumb .typesbadge { z-index: 2; }
+.myx-type-tile.myx-tile-small { max-width: 300px; margin: 0 auto 14px; border-radius: 4px; }
+.myx-type-tile.myx-tile-small .fa { font-size: 38px; }
+.myx-tile-snippet  { --tile-a: #0e80cb; --tile-b: #0a5f97; }
+.myx-tile-chunk    { --tile-a: #7a5cc4; --tile-b: #573e9c; }
+.myx-tile-plugin   { --tile-a: #2e9e5b; --tile-b: #1f7442; }
+.myx-tile-module   { --tile-a: #e8833a; --tile-b: #c2651f; }
+.myx-tile-template { --tile-a: #1aa3b5; --tile-b: #127a88; }
+.myx-tile-tv       { --tile-a: #d4477f; --tile-b: #a83262; }
+.myx-tile-package  { --tile-a: #4f5b6b; --tile-b: #343d49; }
+.myx-tile-other    { --tile-a: #8a929e; --tile-b: #646b76; }
+
+/* 1.5.9: ultima versione accanto al nome (come in Evo 3.5); tolta la riga in fondo con versione e download */
+.catalog_item h3 .myx-ver-pill { display: inline-block; position: relative; top: -0.2em; margin-left: 4px; padding: 1px 8px;
+  border: 1px solid var(--myx-accent); border-radius: 10px; color: var(--myx-accent); background: var(--myx-accent-soft);
+  font-size: 11px; font-weight: 600; line-height: 1.5; vertical-align: middle; white-space: nowrap; }
+.myx .install_extras { height: 52px; }
+.myx .info_extras { bottom: 60px; }
+.myx .item_content { min-height: 325px; }
+/* tendina delle versioni: angoli arrotondati e altezza dei pulsanti */
+.myx .install_extras select[name=link] { height: 36px; min-width: 70px; padding: 0 30px 0 10px !important; margin-left: 4px;
+  border-radius: 4px !important; vertical-align: middle; font-size: 13px; cursor: pointer;
+  background-size: 12px !important; background-position: right 9px center !important; }
+.myx .install_extras .btn { vertical-align: middle; border-radius: 4px; }
+.darkness.myx .install_extras select[name=link] { border-color: #414449 !important; }
+/* pulsanti Installa / Reinstalla / Aggiorna alti quanto la tendina delle versioni (36 px) */
+.myx .install_extras .btn { height: 36px; padding: 0 14px !important; line-height: 34px; font-size: 14px; }
+.myx .install_extras .btn .curr { vertical-align: 1px; }

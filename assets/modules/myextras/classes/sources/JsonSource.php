@@ -114,6 +114,8 @@ class MyExtrasJsonSource
                 'category'     => !empty($p['category']) ? (string)$p['category'] : $typeLabel,
                 'author'       => isset($p['author']) ? (string)$p['author'] : '',
                 'homepage'     => MyExtrasGithubSource::usableUrl($homepage) ? $homepage : '',
+                // README facoltativo (URL di un file Markdown), mostrato dal pulsante README
+                'readme'       => isset($p['readme']) && MyExtrasGithubSource::usableUrl(trim((string)$p['readme'])) ? trim((string)$p['readme']) : '',
                 'image'        => MyExtrasGithubSource::usableUrl($image) ? $image : '',
                 'downloads'    => isset($p['downloads']) ? $p['downloads'] : '',
                 'key'          => (string)$p['id'],

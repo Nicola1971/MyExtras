@@ -240,7 +240,11 @@ class MyExtrasCatalog
         // "Novità": ultima versione rilasciata negli ultimi N giorni (0 = categoria disattivata)
         $newDays = isset($this->cfg['new_days']) ? (int)$this->cfg['new_days'] : 30;
         $newSince = $newDays > 0 ? date('Y-m-d', time() - $newDays * 86400) : '';
+        $avatarMode = isset($this->cfg['missing_image']) && $this->cfg['missing_image'] === 'avatar';
         foreach ($data['packages'] as $p) {
+            // GithubSource mette l'avatar del proprietario come immagine quando il manifest non ne ha una
+            $avatar = isset($p['avatar']) ? (string)$p['avatar'] : '';
+            $ownImage = ($p['image'] !== '' && $p['image'] !== $avatar) ? (string)$p['image'] : '';
             $isFav = !empty($p['favorite']) || (isset($p['key']) && in_array(strtolower($p['key']), $favs, true));
             $latest = $p['versions'][0]['version'];
             $checkType = $p['element_type'] !== '' ? $p['element_type'] : $p['type'];
@@ -271,8 +275,12 @@ class MyExtrasCatalog
                 'type'            => $p['type'],
                 'author'          => $p['author'],
                 'homepage'        => $p['homepage'],
-                'image'           => $p['image'],
-                'avatar'          => isset($p['avatar']) && $p['avatar'] !== $p['image'] ? $p['avatar'] : '',
+                // README: dal repository GitHub, oppure dal campo "readme" dei cataloghi JSON
+                'has_readme'      => strpos((string)$p['source'], 'github:') === 0 || !empty($p['readme'])
+                    || MyExtrasGithubSource::githubRepo(isset($p['homepage']) ? $p['homepage'] : '') !== '',
+                // immagine propria; senza: avatar del proprietario ("Missing image" = avatar) o immagine del tipo
+                'image'           => $ownImage !== '' ? $ownImage : ($avatarMode ? $avatar : ''),
+                'avatar'          => $avatarMode && $avatar !== '' && $ownImage !== '' ? $avatar : '',
                 'downloads'       => $p['downloads'],
                 'version'         => $latest,
                 'date'            => $p['versions'][0]['date'],

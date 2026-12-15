@@ -13,7 +13,7 @@ if (!defined('IN_MANAGER_MODE') || IN_MANAGER_MODE !== true || !$modx->hasPermis
     die('<b>INCLUDE_ORDERING_ERROR</b><br /><br />Please use the EVO Content Manager instead of accessing this file directly.');
 }
 
-define('MYX_VERSION', '1.5.8');
+define('MYX_VERSION', '1.5.9');
 define('MYX_URL', 'assets/modules/myextras/');
 define('MYX_PATH', MODX_BASE_PATH . MYX_URL);
 define('MYX_WORK', MODX_BASE_PATH . 'assets/cache/myextras/');
@@ -24,6 +24,7 @@ require_once MYX_PATH . 'classes/sources/GithubSource.php';
 require_once MYX_PATH . 'classes/sources/JsonSource.php';
 require_once MYX_PATH . 'classes/Catalog.php';
 require_once MYX_PATH . 'classes/Installer.php';
+require_once MYX_PATH . 'classes/Uninstaller.php';
 require_once MYX_PATH . 'classes/Store.php';
 
 // $params arriva da evalModule() (configurazione del modulo)

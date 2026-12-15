@@ -388,6 +388,13 @@ class MyExtrasGithubSource
      * Valori che non sono un tipo (es. "Widgets", "MultiTVs") → 'other'; il valore originale
      * viene restituito in $label perché possa fare da categoria se l'extra non ne ha una.
      */
+    /** owner/repo da un URL github.com/owner/repo (homepage dei cataloghi JSON), altrimenti '' */
+    public static function githubRepo($url)
+    {
+        return preg_match('~^https?://(?:www\.)?github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?/?(?:[?#].*)?$~i', trim((string)$url), $m)
+            ? $m[1] . '/' . $m[2] : '';
+    }
+
     public static function normalizeType($raw, &$label = null)
     {
         $label = trim((string)$raw);

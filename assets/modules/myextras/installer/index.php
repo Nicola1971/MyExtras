@@ -53,7 +53,8 @@ ob_start();
 // tema: cookie del pulsante del manager, poi impostazione di sistema; lo script copia poi la classe dalla
 // pagina del modulo che apre la finestra (vale anche se il tema è stato cambiato senza ricaricare)
 $myxModes = array(1 => 'lightness', 2 => 'light', 3 => 'dark', 4 => 'darkness');
-$myxMode = isset($_COOKIE['MODX_themeMode']) ? (int)$_COOKIE['MODX_themeMode'] : 0;
+$myxMode = isset($_COOKIE['EVO_themeMode']) ? (int)$_COOKIE['EVO_themeMode']
+    : (isset($_COOKIE['MODX_themeMode']) ? (int)$_COOKIE['MODX_themeMode'] : 0); // EVO_ da Evo 3.5
 if (!isset($myxModes[$myxMode])) {
     $myxMode = isset($modx->config['manager_theme_mode']) ? (int)$modx->config['manager_theme_mode'] : 0;
 }
@@ -66,6 +67,7 @@ echo '<!DOCTYPE html>
 <link rel="stylesheet" href="'.$modx->config['site_url'].'assets/modules/myextras/installer/style.css?v='.urlencode((string)$myxVer).'" type="text/css" media="screen" /></head>
 <body class="myx-inst'.($myxDark ? ' darkness' : '').'">
 <script>try { (function (b, p) { if (!p || p === b) { return; } if (p.classList.contains("darkness")) { b.classList.add("darkness"); } else { b.classList.remove("darkness"); } })(document.body, window.parent.document.body); } catch (e) {}</script>
+<script>window.addEventListener("storage", function (e) { if (e.key === "EVO_themeMode" || e.key === "MODX_themeMode") { document.body.classList.toggle("darkness", e.newValue === "4"); } });</script>
 <div id="contentarea"><div class="myx-inst-wrap">';
 
 

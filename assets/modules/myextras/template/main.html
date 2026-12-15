@@ -37,7 +37,7 @@
                         <div class="category_list">
                         </div>
                         <div id="myx_fav_box" style="display:none;margin-top:10px">
-                            <button type="button" id="myx_fav_install" class="btn btn-sm btn-success"><i class="fa fa-star"></i> [+install_favorites+] <span class="myx-fav-count"></span></button>
+                            <button type="button" id="myx_fav_install" class="btn btn-success"><i class="fa fa-star"></i> [+install_favorites+] <span class="myx-fav-count"></span></button>
                             <div id="myx_fav_status" style="margin-top:6px"></div>
                         </div>
                     </div>
@@ -55,12 +55,11 @@
                         <progress id="install_file_prg" style="display:none"></progress>
                         <div id="install_file_resp"></div>
                     </div>
-                    <div class="box mh">
-                        <h4 style="[+sources_style+]">[+sources+]</h4>
-                        <ul class="store-sources" style="[+sources_style+]">
+                    <div class="box mh myx-sources-box" style="[+sources_style+]">
+                        <h4>[+sources+]</h4>
+                        <ul class="store-sources">
                             [+sources_info+]
                         </ul>
-                        <p><button type="button" id="store_refresh" class="btn btn-sm btn-secondary"><i class="fa fa-refresh"></i> [+refresh+]</button></p>
                         <p><small id="store_updated"></small></p>
                     </div>
                     <p>
@@ -76,33 +75,19 @@
                     <div class="myx-list-head">
                         <h2 id="myx_cat_title"><i class="fa fa-th"></i> <span class="myx-cat-name"></span> <span class="myx-cat-count"></span></h2>
                     </div>
-                    <div class="list-tools">
-
-                        <div class="input-group">
-                                <span class="input-group-btn">
-					<button id="hide-side" type="button" class="btn btn-secondary"><i id="hide-icon" class="fa fa-bars"></i></button>
-				  </span>
-                            <input id="store_search" class="form-control" placeholder="[+search+]" type="text" name="store_search" value="">
-                            <span class="input-group-btn">
-                    <select id="store_sort" class="form-control" title="[+sort+]" style="width:auto">
-                        <option value="name">[+sort_name+]</option>
-                        <option value="date">[+sort_date+]</option>
-                    </select>
-                  </span>
-                            <span class="input-group-btn myx-type-wrap" style="display:none">
-                    <select id="store_type" class="form-control" title="[+all_types+]" style="width:auto"></select>
-                  </span>
-                            <span class="input-group-btn">
-                    <button id="list-btn" type="button" class="btn btn-secondary bt-active"><i class="fa fa-list" aria-hidden="true"></i></button>
-                  </span>
-                            <span class="input-group-btn">
-                    <button id="3col-btn" type="button" class="btn btn-secondary"><i class="fa fa-th" aria-hidden="true"></i></button>
-                  </span>
-                            <span class="input-group-btn">
-                    <button id="2col-btn" type="button" class="btn btn-secondary"><i class="fa fa-th-large" aria-hidden="true"></i></button>
-                  </span>
-                        </div>
-
+                    <div class="list-tools myx-toolbar">
+                        <button id="hide-side" type="button" class="btn btn-secondary" title="[+category+]"><i id="hide-icon" class="fa fa-bars"></i></button>
+                        <input id="store_search" class="form-control" placeholder="[+search+]" type="text" name="store_search" value="">
+                        <select id="store_sort" class="form-control" title="[+sort+]">
+                            <option value="name">[+sort_name+] &#8593;</option>
+                            <option value="name_desc">[+sort_name+] &#8595;</option>
+                            <option value="date">[+sort_date+] &#8595;</option>
+                            <option value="date_asc">[+sort_date+] &#8593;</option>
+                        </select>
+                        <select id="store_type" class="form-control myx-type-wrap" title="[+all_types+]" style="display:none"></select>
+                        <button type="button" id="store_refresh" class="btn btn-secondary"><i class="fa fa-refresh"></i> <span class="myx-refresh-label">[+refresh+]</span></button>
+                        <button id="list-btn" type="button" class="btn btn-secondary bt-active"><i class="fa fa-list" aria-hidden="true"></i></button>
+                        <button id="3col-btn" type="button" class="btn btn-secondary"><i class="fa fa-th" aria-hidden="true"></i></button>
                     </div>
 
                     <div class="item_list row">
@@ -142,9 +127,10 @@
                         <img class="img-fluid" data-src="%image%" alt="">
                     </div>
                     <div class="catalog_info">
-                        <a class="row-category"><h3><i class="fa fa-star myx-fav" title="%L_favorites%"></i><i class="fa fa-certificate myx-feat" title="%L_featured%"></i><i class="fa fa-clone myx-dup" title="%dup_title%"></i> %title%</h3></a>
+                        <a class="row-category"><h3><i class="fa fa-star myx-fav" title="%L_favorites%"></i><i class="fa fa-certificate myx-feat" title="%L_featured%"></i><i class="fa fa-clone myx-dup" title="%dup_title%"></i> %title% <span class="myx-ver-pill">%version%</span></h3></a>
                         <span class="descript">%description%</span>
                         <div class="info_extras">
+                            <button type="button" class="btn btn-sm btn-danger pull-right item-delete" title="%L_uninstall%"><i class="fa fa-trash"></i></button>
                             <button type="button" class="btn btn-sm btn-secondary pull-right item-more"><i class="fa fa-info"></i> %L_more%</button>
                         </div>
                         <div class="install_extras">
@@ -154,10 +140,6 @@
                             <select name="link">%options%</select>
                         </div>
                     </div>
-                </div>
-                <div class="info">
-                    <span class="version"><strong>%version%</strong></span>
-                    <span class="download"><strong>%downloads%</strong></span>
                 </div>
                 <div class="blocked_item"></div>
                 <div class="informer loader"></div>
@@ -203,36 +185,17 @@
         // Get layout
         var ExtraLayout;
         var xtras_layout = localStorage.getItem('xtras_layout');
-        if (xtras_layout == '2columns') {
-            set2columns();
-        }
-        if (xtras_layout == '3columns') {
+        if (xtras_layout == '3columns' || xtras_layout == '2columns') {
             set3columns();
         }
         if (xtras_layout == 'liststyle') {
             setList();
         }
-        //columns
-        function set2columns() {
-            $('.catalog_item').removeClass('col-sm-4');
-            $('.catalog_item').removeClass('col-sm-12');
-            $('.catalog_item').addClass('col-sm-6');
-            $('#3col-btn').removeClass('bt-active');
-            $('#list-btn').removeClass('bt-active');
-            $('#2col-btn').addClass('bt-active');
-            $('.catalog_item').removeClass('liststyle');
-        }
-
-        $("#2col-btn").click(function() {
-            set2columns();
-            localStorage.setItem('xtras_layout', '2columns');
-        });
-
+        //columns (la vista a 2 colonne non c'è più: deformava le immagini)
         function set3columns() {
             $('.catalog_item').removeClass('col-sm-6');
             $('.catalog_item').removeClass('col-sm-12');
             $('.catalog_item').addClass('col-sm-4');
-            $('#2col-btn').removeClass('bt-active');
             $('#list-btn').removeClass('bt-active');
             $('#3col-btn').addClass('bt-active');
             $('.catalog_item').removeClass('liststyle');
@@ -246,7 +209,6 @@
             $('.catalog_item').removeClass('col-sm-6');
             $('.catalog_item').addClass('col-sm-12');
             $('.catalog_item').addClass('liststyle');
-            $('#2col-btn').removeClass('bt-active');
             $('#3col-btn').removeClass('bt-active');
             $('#list-btn').addClass('bt-active');
         }
@@ -258,8 +220,7 @@
         // MyExtras: riapplica il layout scelto dopo ogni render dell'elenco
         window.myxApplyLayout = function() {
             var l = localStorage.getItem('xtras_layout');
-            if (l == '2columns') { set2columns(); }
-            else if (l == '3columns') { set3columns(); }
+            if (l == '3columns' || l == '2columns') { set3columns(); }
             else if (l == 'liststyle') { setList(); }
         };
 

@@ -32,10 +32,16 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
   category.
 - **Fast catalog**: opens instantly from the cache and refreshes in the background; respects the GitHub API limits
   ([details](#github-rate-limit-and-token)).
-- **Search, sorting and filters**: sort by name or by date of the latest release, filter by element type
+- **Search, sorting and filters**: sort by name or by date of the latest release, in both directions, filter by element type
   (snippets, plugins, modules…); optionally, click a
   source in the *Sources* panel to show only its extras. Sources are grouped into GitHub users/organizations,
   extra repositories (by owner) and JSON catalogs, and each group works as a filter too.
+- **Uninstall**: a red button on installed extras lists the package elements found in the manager (also the disabled
+  copies of updated plugins) and, optionally, the package files copied to the site. Templates still used by
+  documents are not removed, TVs in use need an extra confirmation, folders are removed only if they are left
+  empty, and a backup copy is saved in `assets/cache/myextras/backup/` first.
+- **README**: the details window can show the extra's README (from the GitHub repository, or from the `readme`
+  field of a JSON catalog, or from the GitHub repository set as its `homepage`).
 - **Same extra in more sources** (for example a fork): the card shows a small icon and the details window lists
   the other sources.
 - **Safer installation** than the original: the server only downloads packages listed in the catalog and only
@@ -70,13 +76,14 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
 | Catalog cache lifetime | 3600 | Seconds the catalog cache is valid (the "Refresh catalog" button ignores it) |
 | Cache lifetime after errors | 300 | If the last refresh had errors, the cache is only valid for these seconds |
 | Write installs to the system log | 1 | `1` = successful installations are written to the Evo system log. Installation errors are always logged |
+| Missing image | type | Image of the extras without one (or whose image cannot be loaded): `type` = default image of the element type (snippet, plugin, module…), `avatar` = avatar of the GitHub owner |
 | Versions shown per package | 10 | Versions shown per package in the drop-down |
 | Package folders copied to the site | assets | Package folders copied to the site root; subfolders are accepted too (see *Manager themes*) |
 | Verify SSL certificates | 1 | Verification of HTTPS certificates (see the WAMP note) |
 | Allow install from ZIP file | 1 | Shows the "Install from file" panel |
 | New extras category (days since the latest release, 0 = off) | 30 | The *New* category lists the extras whose latest version was released in the last N days. `0` = no *New* category |
-| Default sort order | name | Initial order of the list: `name` or `date` (date of the latest release, newest first). The choice made with the selector is remembered by the browser |
-| Sources panel | hidden | What the *Sources* panel shows: `hidden` = only the *Refresh catalog* button, `list` = the configured sources, `filter` = the sources as a filter, grouped into GitHub users/organizations, extra repositories (by owner) and JSON catalogs. `filter` is useful mainly with JSON catalogs from different sites |
+| Default sort order | name | Initial order of the list: `name` (A-Z), `name_desc` (Z-A), `date` (date of the latest release, newest first) or `date_asc` (oldest first). The choice made with the selector is remembered by the browser |
+| Sources panel | hidden | What the *Sources* panel shows: `hidden` = no panel (the *Refresh catalog* button is in the toolbar, the date of the last update in its tooltip), `list` = the configured sources, `filter` = the sources as a filter, grouped into GitHub users/organizations, extra repositories (by owner) and JSON catalogs. `filter` is useful mainly with JSON catalogs from different sites |
 
 When sorting by date, the date of the latest version counts: for GitHub the publication date of the release
 (tags without a release have no date and go to the bottom), for JSON catalogs the `date` field. `YYYY-MM-DD` is
@@ -217,6 +224,7 @@ package:
 | `title` | Name shown in the store. If missing: `id` |
 | `type`, `name_in_evo`, `element_type`, `category`, `description`, `author`, `image`, `favorite`, `featured` | As in the `evo-extra.json` manifest (see above). Here `image` must be an absolute URL |
 | `homepage` | Link shown in the extra's details (repository or project page) |
+| `readme` | Optional: URL of a Markdown file shown by the *README* button. Relative links and images are resolved from the file's folder |
 | `versions` | **Required.** List of versions, newest first: `version` (required; a leading `v` is ignored, `v1.2` = `1.2`), `file` (required, URL of the ZIP), `date` (used when sorting by date; formats: see *Configuration*), `sha256` (optional: if set, the downloaded ZIP is verified) |
 
 In remote catalogs `file` can be relative to the catalog URL; in local catalogs it must be an absolute URL. Versions whose `file`
