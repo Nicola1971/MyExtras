@@ -789,3 +789,30 @@ body.darkness .fancybox-skin { background: #262a30 !important; }
 /* pulsanti Installa / Reinstalla / Aggiorna alti quanto la tendina delle versioni (36 px) */
 .myx .install_extras .btn { height: 36px; padding: 0 14px !important; line-height: 34px; font-size: 14px; }
 .myx .install_extras .btn .curr { vertical-align: 1px; }
+/* immagini degli extras: tutta la larghezza in proporzione 2:1, come le immagini predefinite per tipo.
+   Prima: altezza fissa 140 px e larghezza automatica (eredità di Extras), quindi un 600x300 restava 280x140 con
+   spazi ai lati. Le immagini con altre proporzioni non vengono tagliate: restano intere con lo sfondo ai lati. */
+.catalog_thumb .img-fluid { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: contain; max-width: 100%; }
+.catalog_thumb .myx-type-tile { display: flex; }
+
+/* 1.5.9.1: schede a colonna (immagine > titolo > descrizione > dettagli/disinstalla > barra di installazione).
+   Prima pulsanti e barra erano posizionati a misura fissa sul fondo: con immagini più alte o descrizioni lunghe
+   si sovrapponevano al testo. Le schede di una riga restano alte uguali (flex sulla riga). Vista a elenco invariata. */
+.myx .item_list.row { display: flex; flex-wrap: wrap; }
+.myx .item_list .catalog_item:not(.liststyle) { display: flex; float: none; }
+.myx .item_list .catalog_item:not(.liststyle) .item_content { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; padding-bottom: 0; }
+.myx .item_list .catalog_item:not(.liststyle) .info_block,
+.myx .item_list .catalog_item:not(.liststyle) .catalog_info { flex: 1 1 auto; display: flex; flex-direction: column; }
+.myx .item_list .catalog_item:not(.liststyle) .descript { flex: 1 0 auto; }
+.myx .item_list .catalog_item:not(.liststyle) .info_extras { position: static; height: auto; margin: 10px 0; display: flex; justify-content: flex-end; gap: 6px; }
+.myx .item_list .catalog_item:not(.liststyle) .info_extras .btn { float: none; margin: 0 !important; }
+.myx .item_list .catalog_item:not(.liststyle) .install_extras { position: static; height: auto; width: auto; margin: 0 -10px; padding: 8px 10px; }
+
+/* passaggio del mouse sulle schede: solo colore del bordo e ombra, senza cambiare lo spessore dei bordi
+   (prima il bordo superiore passava da 2 a 1 px e tutto il contenuto saltava di un pixel) */
+.myx .item_list .catalog_item .item_content { transition: border-color .15s ease, box-shadow .15s ease; }
+.myx .item_list .catalog_item .item_content:hover {
+  border: 1px solid #e0e0e0; border-top: 2px solid var(--myx-accent);
+  border-color: var(--myx-accent); box-shadow: 0 4px 14px rgba(0, 0, 0, .08);
+}
+.darkness.myx .item_list .catalog_item .item_content:hover { border-color: var(--myx-accent); box-shadow: 0 4px 16px rgba(0, 0, 0, .35); }
