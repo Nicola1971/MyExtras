@@ -68,22 +68,22 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
 | GitHub users/organizations | Nicola1971 | Utenti o organizzazioni GitHub, separati da virgola |
 | Required GitHub topic | evo-extra | Topic richiesto sui repository. **Vuoto** = tutti i repository che hanno un `evo-extra.json` (più lento: legge il manifest di ogni repo) |
 | Extra repositories | | Repository aggiuntivi `owner/repo` (inclusi senza filtro topic; con token anche privati) |
-| Show your private repositories | 0 | Mostra anche i tuoi repository **privati** con il topic richiesto (serve **GitHub token**; vedi sotto) |
+| Show your private repositories | no | Mostra anche i tuoi repository **privati** con il topic richiesto (serve **GitHub token**; vedi sotto) |
 | GitHub token | | Token GitHub in sola lettura (facoltativo). Alza il limite API da 60 a 5000 richieste/ora e permette i repo privati |
-| Offer the default branch when there are no releases/tags | 0 | Se un repo non ha release né tag, offre lo ZIP del branch principale come versione `dev-main` |
+| Offer the default branch when there are no releases/tags | no | Se un repo non ha release né tag, offre lo ZIP del branch principale come versione `dev-main` |
 | JSON catalogs | | Cataloghi JSON: URL (`https://…/packages.json`) o percorso dalla root del sito (`assets/files/packages.json`) |
 | Catalog refresh on open | background | Aggiornamento del catalogo all'apertura: `background` = mostra subito la cache e, se è scaduta, la aggiorna in secondo piano; `manual` = solo con il pulsante "Aggiorna catalogo"; `auto` = attende l'aggiornamento prima di mostrare l'elenco |
 | Favorite extras | | Extras preferiti: `owner/repo` per GitHub o `id` per i pacchetti dei cataloghi JSON, separati da virgola (vedi *Preferiti*) |
 | GitHub topic that marks favorites | evo-extra-fav | Topic GitHub che rende preferito un repository |
 | Catalog cache lifetime | 3600 | Secondi di validità della cache del catalogo (il pulsante "Aggiorna catalogo" la ignora) |
 | Cache lifetime after errors | 300 | Se l'ultimo aggiornamento ha avuto errori, la cache vale solo questi secondi |
-| Write installs to the system log | 1 | `1` = le installazioni riuscite vengono scritte nel registro di sistema di Evo. Gli errori di installazione vengono registrati sempre |
+| Write installs to the system log | yes | `yes` = le installazioni riuscite vengono scritte nel registro di sistema di Evo. Gli errori di installazione vengono registrati sempre |
 | Missing image | type | Immagine degli extras che non ne hanno una (o la cui immagine non si carica): `type` = immagine predefinita del tipo di elemento (snippet, plugin, modulo…), `avatar` = avatar del proprietario GitHub |
 | Versions shown per package | 10 | Versioni mostrate per pacchetto nella tendina |
 | Package folders copied to the site | assets | Cartelle del pacchetto copiate nella root del sito; accetta anche sottocartelle (vedi *Patch del core e temi del manager*) |
-| Allow packages to install outside the allowed folders | 0 | `1` = tutte le cartelle del pacchetto vengono copiate nel sito (es. `manager/`, `core/`), come fa l'Extras originale: serve per le patch del core e i temi del manager. `install/`, le cartelle nascoste (`.github`…) e i file nella radice del pacchetto (README, LICENSE…) non vengono mai copiati |
-| Verify SSL certificates | 1 | Verifica dei certificati HTTPS (vedi nota WAMP) |
-| Allow install from ZIP file | 1 | Mostra il riquadro "Installa da file" |
+| Allow packages to install outside the allowed folders | no | `yes` = tutte le cartelle del pacchetto vengono copiate nel sito (es. `manager/`, `core/`), come fa l'Extras originale: serve per le patch del core e i temi del manager. `install/`, le cartelle nascoste (`.github`…) e i file nella radice del pacchetto (README, LICENSE…) non vengono mai copiati |
+| Verify SSL certificates | yes | Verifica dei certificati HTTPS (vedi nota WAMP) |
+| Allow install from ZIP file | yes | Mostra il riquadro "Installa da file" |
 | New extras category (days since the latest release, 0 = off) | 30 | La categoria *Novità* elenca gli extras la cui ultima versione è uscita negli ultimi N giorni. `0` = nessuna categoria *Novità* |
 | Default sort order | name | Ordine iniziale dell'elenco: `name` (A-Z), `name_desc` (Z-A), `date` (data dell'ultima release, più recenti prima) o `date_asc` (più vecchie prima). La scelta fatta con il selettore viene ricordata nel browser |
 | Sources panel | hidden | Cosa mostra il riquadro *Sorgenti*: `hidden` = nessun riquadro (il pulsante *Aggiorna catalogo* è nella barra, la data dell'ultimo aggiornamento nel suo suggerimento), `list` = le fonti configurate, `filter` = le fonti come filtro, divise in utenti/organizzazioni GitHub, extra repository (per proprietario) e cataloghi JSON. `filter` è utile soprattutto con cataloghi JSON di siti diversi |
@@ -259,7 +259,7 @@ Disattivare **Verify SSL certificates** funziona ma è sconsigliato.
 
 Di default MyExtras copia nel sito solo le cartelle elencate in **Package folders copied to the site**
 (`assets`). Una patch del core (`manager/includes/…`) o un tema del manager (`manager/media/style/nome-tema/…`)
-ha bisogno anche di altre cartelle: imposta **Allow packages to install outside the allowed folders** a `1` e
+ha bisogno anche di altre cartelle: imposta **Allow packages to install outside the allowed folders** a `yes` e
 MyExtras copia tutte le cartelle del pacchetto, come fa l'Extras originale. I file vengono sovrascritti senza
 chiedere conferma: prima di installare una patch del core fai una copia del sito.
 
