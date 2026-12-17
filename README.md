@@ -66,22 +66,22 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
 | GitHub users/organizations | Nicola1971 | GitHub users or organizations, comma separated |
 | Required GitHub topic | evo-extra | Topic required on repositories. **Empty** = all repositories that have an `evo-extra.json` (slower: reads the manifest of every repository) |
 | Extra repositories | | Additional repositories as `owner/repo` (included without topic filter; private ones too, with a token) |
-| Show your private repositories | 0 | Also lists your **private** repositories that have the required topic (needs **GitHub token**; see below) |
+| Show your private repositories | no | Also lists your **private** repositories that have the required topic (needs **GitHub token**; see below) |
 | GitHub token | | Read-only GitHub token (optional). Raises the API limit from 60 to 5000 requests per hour and gives access to private repositories |
-| Offer the default branch when there are no releases/tags | 0 | If a repository has no releases or tags, offers the ZIP of the default branch as version `dev-main` |
+| Offer the default branch when there are no releases/tags | no | If a repository has no releases or tags, offers the ZIP of the default branch as version `dev-main` |
 | JSON catalogs | | JSON catalogs: URL (`https://…/packages.json`) or path from the site root (`assets/files/packages.json`) |
 | Catalog refresh on open | background | How the catalog is refreshed when the module opens: `background` = shows the cache immediately and, if it has expired, refreshes it in the background; `manual` = only with the "Refresh catalog" button; `auto` = waits for the refresh before showing the list |
 | Favorite extras | | Favorite extras: `owner/repo` for GitHub or `id` for JSON catalog packages, comma separated (see *Favorites*) |
 | GitHub topic that marks favorites | evo-extra-fav | GitHub topic that makes a repository a favorite |
 | Catalog cache lifetime | 3600 | Seconds the catalog cache is valid (the "Refresh catalog" button ignores it) |
 | Cache lifetime after errors | 300 | If the last refresh had errors, the cache is only valid for these seconds |
-| Write installs to the system log | 1 | `1` = successful installations are written to the Evo system log. Installation errors are always logged |
+| Write installs to the system log | yes | `yes` = successful installations are written to the Evo system log. Installation errors are always logged |
 | Missing image | type | Image of the extras without one (or whose image cannot be loaded): `type` = default image of the element type (snippet, plugin, module…), `avatar` = avatar of the GitHub owner |
 | Versions shown per package | 10 | Versions shown per package in the drop-down |
 | Package folders copied to the site | assets | Package folders copied to the site root; subfolders are accepted too (see *Core patches and manager themes*) |
-| Allow packages to install outside the allowed folders | 0 | `1` = every folder of the package is copied to the site (e.g. `manager/`, `core/`), as the original Extras does: needed for core patches and manager themes. `install/`, hidden folders (`.github`…) and the files in the package root (README, LICENSE…) are never copied |
-| Verify SSL certificates | 1 | Verification of HTTPS certificates (see the WAMP note) |
-| Allow install from ZIP file | 1 | Shows the "Install from file" panel |
+| Allow packages to install outside the allowed folders | no | `yes` = every folder of the package is copied to the site (e.g. `manager/`, `core/`), as the original Extras does: needed for core patches and manager themes. `install/`, hidden folders (`.github`…) and the files in the package root (README, LICENSE…) are never copied |
+| Verify SSL certificates | yes | Verification of HTTPS certificates (see the WAMP note) |
+| Allow install from ZIP file | yes | Shows the "Install from file" panel |
 | New extras category (days since the latest release, 0 = off) | 30 | The *New* category lists the extras whose latest version was released in the last N days. `0` = no *New* category |
 | Default sort order | name | Initial order of the list: `name` (A-Z), `name_desc` (Z-A), `date` (date of the latest release, newest first) or `date_asc` (oldest first). The choice made with the selector is remembered by the browser |
 | Sources panel | hidden | What the *Sources* panel shows: `hidden` = no panel (the *Refresh catalog* button is in the toolbar, the date of the last update in its tooltip), `list` = the configured sources, `filter` = the sources as a filter, grouped into GitHub users/organizations, extra repositories (by owner) and JSON catalogs. `filter` is useful mainly with JSON catalogs from different sites |
@@ -258,7 +258,7 @@ Disabling **Verify SSL certificates** works but is not recommended.
 
 By default MyExtras only copies to the site the folders listed in **Package folders copied to the site**
 (`assets`). A core patch (`manager/includes/…`) or a manager theme (`manager/media/style/theme-name/…`) also
-needs other folders: set **Allow packages to install outside the allowed folders** to `1` and MyExtras copies
+needs other folders: set **Allow packages to install outside the allowed folders** to `yes` and MyExtras copies
 every folder of the package, as the original Extras does. Files are overwritten without asking: make a backup of
 the site before installing a core patch.
 
