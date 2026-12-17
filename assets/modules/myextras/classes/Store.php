@@ -175,7 +175,7 @@ class MyExtras
     /**
      * Installazione da catalogo.
      * method=fast  → POST AJAX, risposta JSON, installer veloce
-     * altrimenti   → GET in un iframe, redirect all'installer con opzioni (tipo "package")
+     * altrimenti   → GET in un iframe, redirect all'installer con opzioni ("Installa con opzioni" nei dettagli)
      */
     private function actionInstall()
     {
@@ -778,7 +778,7 @@ class MyExtras
     {
         $keys = array('install', 'reinstall', 'update', 'installed', 'installed2', 'alert_overwrite', 'more', 'version',
             'date', 'author', 'downloads', 'homepage', 'no_packages', 'loading', 'install_error', 'install_ok', 'catalog_updated',
-            'from_cache', 'type_snippet', 'type_plugin', 'type_module', 'type_package', 'type_other', 'type_chunk', 'type_template', 'type_tv', 'updating_catalog',
+            'from_cache', 'type_snippet', 'type_plugin', 'type_module', 'type_bundle', 'install_options', 'install_options_hint', 'type_other', 'type_chunk', 'type_template', 'type_tv', 'updating_catalog',
             'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'src_users', 'src_repos', 'src_json', 'new_extras', 'all_types', 'also_in', 'uninstall', 'uninst_title', 'uninst_intro', 'uninst_preparing', 'uninst_no_archive', 'uninst_components', 'uninst_none', 'uninst_copies', 'uninst_files', 'uninst_remove_files', 'uninst_files_hint', 'uninst_confirm', 'uninst_cancel', 'uninst_tv_used', 'uninst_tpl_used', 'uninst_tv_confirm', 'uninst_nothing', 'uninst_done', 'uninst_skipped', 'uninst_backup', 'uninst_make_backup', 'uninst_failed', 'readme', 'readme_missing', 'loading', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done');
         $out = array();
         foreach ($keys as $k) {

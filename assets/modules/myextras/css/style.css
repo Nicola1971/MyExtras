@@ -733,6 +733,8 @@ body.darkness .fancybox-skin { background: #262a30 !important; }
 .myx-modal-body h4 { margin: 16px 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--myx-accent); }
 .myx-muted { color: #888; }
 .myx-modal.myx-uninstall { max-width: 620px; }
+/* finestra dei dettagli: Installa con opzioni, README e Repository / sito su una riga */
+.myx-modal.myx-details { max-width: 640px; }
 .myx-un-group { margin-bottom: 8px; }
 .myx-un-group > strong { display: block; margin: 6px 0 4px; }
 .myx-un-row { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 6px; padding: 8px 10px; border: 1px solid #e3e3e3; border-radius: 4px; background: #fafafa; font-weight: normal; cursor: pointer; }
@@ -770,7 +772,7 @@ body.darkness .fancybox-skin { background: #262a30 !important; }
 .myx-tile-module   { --tile-a: #e8833a; --tile-b: #c2651f; }
 .myx-tile-template { --tile-a: #1aa3b5; --tile-b: #127a88; }
 .myx-tile-tv       { --tile-a: #d4477f; --tile-b: #a83262; }
-.myx-tile-package  { --tile-a: #4f5b6b; --tile-b: #343d49; }
+.myx-tile-bundle   { --tile-a: #4f5b6b; --tile-b: #343d49; }
 .myx-tile-other    { --tile-a: #8a929e; --tile-b: #646b76; }
 
 /* 1.5.9: ultima versione accanto al nome (come in Evo 3.5); tolta la riga in fondo con versione e download */
@@ -816,3 +818,8 @@ body.darkness .fancybox-skin { background: #262a30 !important; }
   border-color: var(--myx-accent); box-shadow: 0 4px 14px rgba(0, 0, 0, .08);
 }
 .darkness.myx .item_list .catalog_item .item_content:hover { border-color: var(--myx-accent); box-shadow: 0 4px 16px rgba(0, 0, 0, .35); }
+
+/* 1.6.1: "Installa con opzioni" nella finestra dei dettagli (installer completo), a sinistra dei pulsanti */
+.myx-modal > .myx-modal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.myx-modal-foot .myx-install-full { margin-right: auto; }
+.myx-modal-foot .myx-install-full .fa { margin-right: 4px; }

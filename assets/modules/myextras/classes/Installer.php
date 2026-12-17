@@ -31,7 +31,7 @@ class MyExtrasInstaller
     /** Il pacchetto contiene elementi da installare nel manager (install/…/*.tpl o .sql)? */
     public function hasElements()
     {
-        $dir = $this->installPath() . 'install';
+        $dir = $this->installPath() . '/install'; // il pacchetto è copiato intero in installPath()
         if (!is_dir($dir)) {
             return false;
         }

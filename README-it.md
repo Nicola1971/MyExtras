@@ -24,6 +24,8 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
   ([dettagli](#catalogo-json-su-un-sito)).
 - **Preferiti**: gli extras che usi in ogni progetto, con una categoria dedicata e l'installazione in un solo clic
   di quelli che mancano ([dettagli](#preferiti)).
+- **Installa con opzioni**: ogni extra si installa con l'installer veloce; dalla finestra dei dettagli puoi aprire
+  l'installer con opzioni per vedere e scegliere gli elementi di un pacchetto ([dettagli](#installa-con-opzioni)).
 - **In evidenza**: chi pubblica un catalogo può mettere in evidenza alcuni extras (nuovi o particolarmente
   interessanti) con `"featured": true`; hanno una categoria dedicata e un'icona sulla scheda.
 - **Novità**: una categoria automatica con gli extras la cui ultima versione è uscita negli ultimi giorni (30 di
@@ -127,9 +129,9 @@ install/assets/modules/myextras.tpl   ← letto dall'installer (docblock @name, 
 | Campo | Significato |
 |---|---|
 | `name` | Nome mostrato nello store. Se manca: il nome del repository |
-| `type` | Tipo di installazione: `snippet`, `chunk`, `plugin`, `module`, `template`, `tv` → installazione veloce; `package` (pacchetto con più tipi di elementi) → installer con opzioni in una finestra. Se manca, l'extra compare come **Altro** e usa anch'esso l'installer con opzioni. Maiuscole e plurali sono ignorati (`Plugins` = `plugin`); qualsiasi altro valore (es. `Widgets`) rende l'extra **Altro** e, se non ha una `category`, diventa la sua categoria |
+| `type` | Tipo di elemento: `snippet`, `chunk`, `plugin`, `module`, `template`, `tv`, oppure `bundle` per un pacchetto con più tipi di elementi (`package`, usato fino alla 1.6.0, resta accettato). Se manca, l'extra compare come **Altro**. Tutti i tipi usano l'installazione veloce; l'installer con opzioni si apre dalla finestra dei dettagli (vedi *Installa con opzioni*). Maiuscole e plurali sono ignorati (`Plugins` = `plugin`); qualsiasi altro valore (es. `Widgets`) rende l'extra **Altro** e, se non ha una `category`, diventa la sua categoria |
 | `name_in_evo` | Nome esatto dell'elemento nel manager, usato per riconoscere se l'extra è installato, con quale versione, e se c'è un aggiornamento. Se manca: `name`. È accettato anche `name_in_modx`, il nome usato dallo Store originale |
-| `category` | Categoria d'uso, testo libero: è il gruppo in cui l'extra compare nella colonna delle categorie. Per esempio le categorie di Extras: *Widgets*, *Resources*, *Users*, *Commerce*, *Gallery*, *Manager*, *Core*… Se manca, l'extra viene raggruppato per tipo (Snippet, Plugin, Moduli, Pacchetti, Altro) |
+| `category` | Categoria d'uso, testo libero: è il gruppo in cui l'extra compare nella colonna delle categorie. Per esempio le categorie di Extras: *Widgets*, *Resources*, *Users*, *Commerce*, *Gallery*, *Manager*, *Core*… Se manca, l'extra viene raggruppato per tipo (Snippet, Plugin, Moduli, Bundle, Altro) |
 | `description` | Descrizione breve. Se manca: la descrizione del repository su GitHub |
 | `author` | Autore. Se manca: il proprietario del repository |
 | `image` | Miniatura facoltativa: URL assoluto o percorso nel repository (vedi *Immagine dell'extra*). Senza immagine la scheda mostra l'immagine predefinita del tipo di elemento, oppure l'avatar GitHub del proprietario (vedi *Missing image*) |
@@ -138,7 +140,7 @@ install/assets/modules/myextras.tpl   ← letto dall'installer (docblock @name, 
 | `hidden` | `true` per escludere il repository dallo store |
 | `asset` | Nome (o pattern, es. `*-install.zip`) dell'asset da usare quando una release ne ha più di uno |
 | `version` | Versione da mostrare quando si usa il branch principale (repository senza release né tag) |
-| `element_type` | Solo per i `package`, e non riguarda le categorie: indica il **tipo dell'elemento** (`snippet`, `chunk`, `plugin`, `module`, `template` o `tv`) il cui nome è in `name_in_evo`, così il modulo può riconoscere la versione installata. Esempio: un pacchetto con uno snippet principale più chunk e TV → `"type": "package"`, `"element_type": "snippet"`, `"name_in_evo": "NomeSnippet"` |
+| `element_type` | Solo per i `bundle`, e non riguarda le categorie: indica il **tipo dell'elemento** (`snippet`, `chunk`, `plugin`, `module`, `template` o `tv`) il cui nome è in `name_in_evo`, così il modulo può riconoscere la versione installata. Esempio: un pacchetto con uno snippet principale più chunk e TV → `"type": "bundle"`, `"element_type": "snippet"`, `"name_in_evo": "NomeSnippet"` |
 
 ### Immagine dell'extra
 
@@ -173,14 +175,25 @@ Pensati per gli extras che installi in quasi tutti i progetti. Un extra è prefe
 
 I preferiti compaiono nella categoria **Preferiti** e hanno una ★ sulla scheda. Il pulsante
 **Installa i preferiti mancanti** mostra l'elenco, chiede conferma e installa uno dopo l'altro, all'ultima versione,
-i preferiti non ancora installati, con l'esito di ciascuno. Quelli di tipo `package` o *Altro* vengono saltati e
-segnalati, perché richiedono l'installer con le opzioni: vanno installati singolarmente.
+i preferiti non ancora installati, con l'esito di ciascuno.
 
 Su un sito nuovo basta copiare la riga di **Favorite extras** nella configurazione del modulo.
 
 I preferiti li sceglie chi usa il modulo. Gli extras **In evidenza**, invece, li sceglie chi pubblica il catalogo o
 il repository (`"featured": true`) e sono gli stessi per tutti quelli che usano quella sorgente: una vetrina per
 extras nuovi o particolarmente interessanti, con una categoria dedicata e un'icona blu sulla scheda.
+
+## Installa con opzioni
+
+Ogni extra viene installato con l'installer veloce, che installa tutti gli elementi del pacchetto. Per vedere cosa
+contiene un pacchetto e scegliere quali elementi installare (utile con i bundle, per esempio un template con molti
+chunk, TV, plugin e moduli), apri la finestra dei dettagli e fai clic su **Installa con opzioni**: si apre
+l'installer con opzioni dell'Extras originale.
+
+È utile anche negli aggiornamenti: puoi escludere gli elementi che hai personalizzato, per esempio dei chunk
+modificati, così l'aggiornamento non li sovrascrive. La scelta vale solo per gli elementi del manager (snippet,
+chunk, template, TV, plugin, moduli): i file del pacchetto in `assets/` vengono copiati sempre, quindi fai una
+copia dei file personalizzati prima di aggiornare.
 
 ## Limite di richieste GitHub e token
 

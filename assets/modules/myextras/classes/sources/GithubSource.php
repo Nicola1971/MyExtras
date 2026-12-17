@@ -401,7 +401,9 @@ class MyExtrasGithubSource
         $t = strtolower($label);
         $map = array(
             'snippet' => 'snippet', 'snippets' => 'snippet', 'plugin' => 'plugin', 'plugins' => 'plugin',
-            'module' => 'module', 'modules' => 'module', 'package' => 'package', 'packages' => 'package',
+            'module' => 'module', 'modules' => 'module', 'bundle' => 'bundle', 'bundles' => 'bundle',
+            // "package" (fino alla 1.6.0) resta accettato: in Evo 3.5 indica i pacchetti Composer, qui i misti sono "bundle"
+            'package' => 'bundle', 'packages' => 'bundle',
             'chunk' => 'chunk', 'chunks' => 'chunk', 'template' => 'template', 'templates' => 'template',
             'tv' => 'tv', 'tvs' => 'tv', 'template variable' => 'tv', 'template variables' => 'tv',
             'other' => 'other', '' => 'other',

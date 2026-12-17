@@ -242,6 +242,9 @@ class MyExtrasCatalog
         $newSince = $newDays > 0 ? date('Y-m-d', time() - $newDays * 86400) : '';
         $avatarMode = isset($this->cfg['missing_image']) && $this->cfg['missing_image'] === 'avatar';
         foreach ($data['packages'] as $p) {
+            if ($p['type'] === 'package') {
+                $p['type'] = 'bundle'; // catalogo in cache creato prima della 1.6.1
+            }
             // GithubSource mette l'avatar del proprietario come immagine quando il manifest non ne ha una
             $avatar = isset($p['avatar']) ? (string)$p['avatar'] : '';
             $ownImage = ($p['image'] !== '' && $p['image'] !== $avatar) ? (string)$p['image'] : '';

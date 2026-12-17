@@ -24,6 +24,8 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
   ([details](#json-catalog-on-a-website)).
 - **Favorites**: the extras you use in every project, with their own category and one-click installation of the
   missing ones ([details](#favorites)).
+- **Install with options**: every extra is installed with the fast installer; from the details window you can
+  open the installer with options to see and choose the elements of a package ([details](#install-with-options)).
 - **Featured**: catalog publishers can highlight extras (new or particularly interesting ones) with
   `"featured": true`; they get their own category and a badge on the card.
 - **New**: an automatic category with the extras whose latest version was released in the last days (30 by
@@ -125,9 +127,9 @@ install/assets/modules/myextras.tpl   ← read by the installer (docblock @name,
 | Field | Meaning |
 |---|---|
 | `name` | Name shown in the store. If missing: the repository name |
-| `type` | Installation type: `snippet`, `chunk`, `plugin`, `module`, `template`, `tv` → fast installation; `package` (package with several element types) → installer with options in a window. If missing, the extra is listed as **Other** and also uses the installer with options. Case and plural are ignored (`Plugins` = `plugin`); any other value (e.g. `Widgets`) makes the extra **Other** and, if it has no `category`, is used as its category |
+| `type` | Element type: `snippet`, `chunk`, `plugin`, `module`, `template`, `tv`, or `bundle` for a package with several element types (`package`, used up to 1.6.0, is still accepted). If missing, the extra is listed as **Other**. All types use the fast installation; the installer with options is available from the details window (see *Install with options*). Case and plural are ignored (`Plugins` = `plugin`); any other value (e.g. `Widgets`) makes the extra **Other** and, if it has no `category`, is used as its category |
 | `name_in_evo` | Exact name of the element in the manager, used to detect whether the extra is installed, which version, and whether there is an update. If missing: `name`. `name_in_modx`, the name used by the original Store, is accepted too |
-| `category` | Usage category, free text: the group the extra appears in, in the categories column. For example the Extras categories: *Widgets*, *Resources*, *Users*, *Commerce*, *Gallery*, *Manager*, *Core*… If missing, the extra is grouped by type (Snippets, Plugins, Modules, Packages, Other) |
+| `category` | Usage category, free text: the group the extra appears in, in the categories column. For example the Extras categories: *Widgets*, *Resources*, *Users*, *Commerce*, *Gallery*, *Manager*, *Core*… If missing, the extra is grouped by type (Snippets, Plugins, Modules, Bundles, Other) |
 | `description` | Short description. If missing: the repository description on GitHub |
 | `author` | Author. If missing: the repository owner |
 | `image` | Optional thumbnail: absolute URL or path in the repository (see *Extra image*). Without an image the card shows the default image of the element type, or the owner's GitHub avatar (see *Missing image*) |
@@ -136,7 +138,7 @@ install/assets/modules/myextras.tpl   ← read by the installer (docblock @name,
 | `hidden` | `true` to exclude the repository from the store |
 | `asset` | Name (or pattern, e.g. `*-install.zip`) of the asset to use when a release has more than one |
 | `version` | Version shown when the default branch is used (repository without releases or tags) |
-| `element_type` | Only for `package`, and unrelated to categories: the **element type** (`snippet`, `chunk`, `plugin`, `module`, `template` or `tv`) whose name is in `name_in_evo`, so that the module can detect the installed version. Example: a package with a main snippet plus chunks and TVs → `"type": "package"`, `"element_type": "snippet"`, `"name_in_evo": "SnippetName"` |
+| `element_type` | Only for `bundle`, and unrelated to categories: the **element type** (`snippet`, `chunk`, `plugin`, `module`, `template` or `tv`) whose name is in `name_in_evo`, so that the module can detect the installed version. Example: a package with a main snippet plus chunks and TVs → `"type": "bundle"`, `"element_type": "snippet"`, `"name_in_evo": "SnippetName"` |
 
 ### Extra image
 
@@ -171,14 +173,25 @@ Meant for the extras you install in almost every project. An extra is a favorite
 
 Favorites appear in the **Favorites** category and have a ★ on their card. The **Install missing favorites**
 button shows the list, asks for confirmation and installs the favorites that are not installed yet, one after
-the other, at the latest version, showing the result of each. Those of type `package` or *Other* are skipped and
-reported, because they need the installer with options: install them one by one.
+the other, at the latest version, showing the result of each.
 
 On a new site, just copy the **Favorite extras** line into the module configuration.
 
 Favorites are chosen by whoever uses the module. **Featured** extras, on the other hand, are chosen by whoever
 publishes the catalog or the repository (`"featured": true`) and are the same for everyone using that source: a
 showcase for new or particularly interesting extras, with its own category and a blue badge on the card.
+
+## Install with options
+
+Every extra is installed with the fast installer, which installs all the elements of the package. To see what a
+package contains and choose which elements to install (useful with bundles, for example a template with many
+chunks, TVs, plugins and modules), open the details window and click **Install with options**: the installer with
+options of the original Extras opens.
+
+It is also useful when updating: you can leave out the elements you have customized, for example chunks you
+have modified, so that the update does not overwrite them. The choice only applies to the manager elements
+(snippets, chunks, templates, TVs, plugins, modules): the package files in `assets/` are always copied, so make a
+copy of any customized file there before updating.
 
 ## GitHub rate limit and token
 

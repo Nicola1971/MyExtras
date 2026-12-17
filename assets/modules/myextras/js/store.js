@@ -239,7 +239,7 @@ var MyX = {
 
     /** Tendina dei tipi: solo i tipi presenti nel catalogo; nascosta se ce n'è uno solo */
     renderTypes: function () {
-        var order = ['snippet', 'chunk', 'plugin', 'module', 'template', 'tv', 'package', 'other'], seen = {}, list = [];
+        var order = ['snippet', 'chunk', 'plugin', 'module', 'template', 'tv', 'bundle', 'other'], seen = {}, list = [];
         $.each(MyX.items, function (i, it) { if (!seen[it.type]) { seen[it.type] = 1; list.push(it.type); } });
         list.sort(function (a, b) {
             var x = order.indexOf(a), y = order.indexOf(b);
@@ -360,7 +360,7 @@ var MyX = {
     /** Immagine predefinita del tipo: riquadro colorato con l'icona del tipo (stesse proporzioni delle immagini, 2:1) */
     typeTile: function (type, small) {
         var icons = { snippet: 'fa-code', chunk: 'fa-th-large', plugin: 'fa-plug', module: 'fa-cube', template: 'fa-columns',
-            tv: 'fa-list-alt', package: 'fa-archive' };
+            tv: 'fa-list-alt', bundle: 'fa-archive' };
         var t = icons[type] ? type : 'other';
         // il tipo è già scritto nel badge della scheda: nel riquadro solo l'icona
         return $('<div class="myx-type-tile myx-tile-' + t + (small ? ' myx-tile-small' : '') + '" title="' + MyX.esc(MyX.typeLabel(type || 'other')) + '">'
@@ -415,7 +415,7 @@ var MyX = {
             + (it.favorite ? ' <span class="myx-modal-flag myx-modal-fav"><i class="fa fa-star"></i> ' + e(L.favorites) + '</span>' : '')
             + (it.featured ? ' <span class="myx-modal-flag myx-modal-feat"><i class="fa fa-certificate"></i> ' + e(L.featured) + '</span>' : '')
             + (it.is_new ? ' <span class="myx-modal-flag myx-modal-new"><i class="fa fa-bolt"></i> ' + e(L.new_extras) + '</span>' : '');
-        var html = '<div class="myx-modal-overlay"><div class="myx-modal" role="dialog" aria-modal="true" aria-labelledby="myx_modal_title">'
+        var html = '<div class="myx-modal-overlay"><div class="myx-modal myx-details" role="dialog" aria-modal="true" aria-labelledby="myx_modal_title">'
             + '<button type="button" class="myx-modal-close" title="' + e(L.close) + '" aria-label="' + e(L.close) + '">&times;</button>'
             + '<div class="myx-modal-head">'
             + (it.image ? '<img class="myx-modal-thumb" src="' + e(it.image) + '" alt="">' : '<span class="myx-modal-tile"></span>')
@@ -431,15 +431,22 @@ var MyX = {
             + (srcHtml ? '<li><i class="fa fa-database"></i><span>' + e(L.source) + '</span><strong>' + srcHtml + '</strong></li>' : '')
             + row('fa-clone', L.also_in, $.map(MyX.duplicatesOf(it), MyX.sourceLabel).join(', '))
             + '</ul>'
-            + (it.homepage || it.has_readme ? '<div class="myx-modal-foot">'
+            + '<div class="myx-modal-foot">'
+                + '<button type="button" class="btn btn-success myx-install-full" title="' + e(L.install_options_hint) + '"><i class="fa fa-sliders"></i> ' + e(L.install_options) + '</button>'
                 + (it.has_readme ? '<button type="button" class="btn btn-secondary myx-readme-btn"><i class="fa fa-book"></i> ' + e(L.readme) + '</button> ' : '')
                 + (it.homepage ? '<a class="btn btn-secondary" href="' + e(it.homepage) + '" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> ' + e(L.homepage) + '</a>' : '')
-                + '</div>' : '')
+                + '</div>'
             + '</div></div>';
         var m = MyX.openModal(html);
         MyX.thumb(m.find('.myx-modal-thumb'), it.avatar, it.type);
         m.find('.myx-modal-tile').replaceWith(MyX.typeTile(it.type, true));
         m.find('.myx-readme-btn').on('click', function () { MyX.readme(it); });
+        m.find('.myx-install-full').on('click', function (ev) {
+            ev.preventDefault();
+            var card = $('.item_list .catalog_item').filter(function () { return $(this).attr('data-id') === it.id; }).first();
+            MyX.closeModal();
+            MyX.install(card.length ? card : $('<div>').attr('data-id', it.id), true);
+        });
     },
 
     /** Apre una finestra del modulo (chiusura con la X, clic fuori, Esc) */
@@ -549,15 +556,11 @@ var MyX = {
         }
     },
 
-    isFull: function (it) {
-        return it.type === 'package' || it.type === 'other';
-    },
-
     missingFavorites: function () {
         var todo = [], skip = [];
         $.each(MyX.items, function (i, it) {
             if (!it.favorite || it.cls !== 'pack_install') { return; }
-            (MyX.isFull(it) ? skip : todo).push(it);
+            todo.push(it); // dalla 1.6.1 tutti con l'installer veloce
         });
         return { todo: todo, skip: skip };
     },
@@ -614,13 +617,14 @@ var MyX = {
         next();
     },
 
-    install: function (el) {
+    /** Installazione: veloce di default; full = installer con opzioni (dalla finestra dei dettagli) */
+    install: function (el, full) {
         var id = el.attr('data-id'), it = MyX.find(id);
         if (!it) { return; }
         var ver = el.find('select[name=link]').val() || it.version;
         var q = '&action=install&pkg=' + encodeURIComponent(id) + '&ver=' + encodeURIComponent(ver) + '&token=' + encodeURIComponent(MyX.token);
 
-        if (MyX.isFull(it)) {
+        if (full) {
             // installer completo con opzioni, in un iframe (come lo Store originale)
             $.fancybox.open({ href: MyX.base() + q, type: 'iframe', padding: 0, afterClose: function () { MyX.load(false); } });
             return;

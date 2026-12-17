@@ -28,7 +28,7 @@
     {
       "id": "pacchetto-cliente-x",
       "title": "Pacchetto cliente X",
-      "type": "package",
+      "type": "bundle",
       "category": "Clienti",
       "description": "Template, chunk e TV del sito del cliente X",
       "versions": [
