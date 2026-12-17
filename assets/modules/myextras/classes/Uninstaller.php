@@ -190,11 +190,14 @@ class MyExtrasUninstaller
     public function remove(array $components, array $files, $backupDir)
     {
         $res = array('removed' => array(), 'skipped' => array(), 'files' => 0, 'errors' => array(), 'backup' => '');
-        if (!is_dir($backupDir) && !@mkdir($backupDir, 0755, true)) {
-            $res['errors'][] = MyExtrasLang::t('err_mkdir', $backupDir);
-            return $res;
+        // copia di sicurezza solo se richiesta (casella nella finestra di disinstallazione): $backupDir vuoto = nessuna
+        if ($backupDir !== '') {
+            if (!is_dir($backupDir) && !@mkdir($backupDir, 0755, true)) {
+                $res['errors'][] = MyExtrasLang::t('err_mkdir', $backupDir);
+                return $res;
+            }
+            $res['backup'] = str_replace(MODX_BASE_PATH, '', $backupDir);
         }
-        $res['backup'] = str_replace(MODX_BASE_PATH, '', $backupDir);
         $dump = array();
 
         foreach ($components as $c) {
@@ -217,7 +220,7 @@ class MyExtrasUninstaller
             $this->modx->db->delete($this->modx->getFullTableName($def[1]), 'id IN (' . $ids . ')');
             $res['removed'][] = $name;
         }
-        if ($dump) {
+        if ($dump && $backupDir !== '') {
             file_put_contents($backupDir . '/elements.json', json_encode($dump, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         }
 
@@ -226,13 +229,15 @@ class MyExtrasUninstaller
             if (!$this->safeFile($f) || !is_file(MODX_BASE_PATH . $f)) {
                 continue;
             }
-            $copy = $backupDir . '/files/' . $f;
-            if (!is_dir(dirname($copy))) {
-                @mkdir(dirname($copy), 0755, true);
-            }
-            if (!@copy(MODX_BASE_PATH . $f, $copy)) {
-                $res['errors'][] = $f; // senza copia di sicurezza il file resta
-                continue;
+            if ($backupDir !== '') {
+                $copy = $backupDir . '/files/' . $f;
+                if (!is_dir(dirname($copy))) {
+                    @mkdir(dirname($copy), 0755, true);
+                }
+                if (!@copy(MODX_BASE_PATH . $f, $copy)) {
+                    $res['errors'][] = $f; // copia richiesta ma non riuscita: il file resta
+                    continue;
+                }
             }
             if (@unlink(MODX_BASE_PATH . $f)) {
                 $res['files']++;

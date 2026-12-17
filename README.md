@@ -39,7 +39,7 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
 - **Uninstall**: a red button on installed extras lists the package elements found in the manager (also the disabled
   copies of updated plugins) and, optionally, the package files copied to the site. Templates still used by
   documents are not removed, TVs in use need an extra confirmation, folders are removed only if they are left
-  empty, and a backup copy is saved in `assets/cache/myextras/backup/` first.
+  empty. Optionally (checkbox, off by default) a backup copy is saved in `assets/cache/myextras/backup/` first.
 - **README**: the details window can show the extra's README (from the GitHub repository, or from the `readme`
   field of a JSON catalog, or from the GitHub repository set as its `homepage`).
 - **Same extra in more sources** (for example a fork): the card shows a small icon and the details window lists
@@ -78,7 +78,8 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
 | Write installs to the system log | 1 | `1` = successful installations are written to the Evo system log. Installation errors are always logged |
 | Missing image | type | Image of the extras without one (or whose image cannot be loaded): `type` = default image of the element type (snippet, plugin, module…), `avatar` = avatar of the GitHub owner |
 | Versions shown per package | 10 | Versions shown per package in the drop-down |
-| Package folders copied to the site | assets | Package folders copied to the site root; subfolders are accepted too (see *Manager themes*) |
+| Package folders copied to the site | assets | Package folders copied to the site root; subfolders are accepted too (see *Core patches and manager themes*) |
+| Allow packages to install outside the allowed folders | 0 | `1` = every folder of the package is copied to the site (e.g. `manager/`, `core/`), as the original Extras does: needed for core patches and manager themes. `install/`, hidden folders (`.github`…) and the files in the package root (README, LICENSE…) are never copied |
 | Verify SSL certificates | 1 | Verification of HTTPS certificates (see the WAMP note) |
 | Allow install from ZIP file | 1 | Shows the "Install from file" panel |
 | New extras category (days since the latest release, 0 = off) | 30 | The *New* category lists the extras whose latest version was released in the last N days. `0` = no *New* category |
@@ -129,7 +130,7 @@ install/assets/modules/myextras.tpl   ← read by the installer (docblock @name,
 | `category` | Usage category, free text: the group the extra appears in, in the categories column. For example the Extras categories: *Widgets*, *Resources*, *Users*, *Commerce*, *Gallery*, *Manager*, *Core*… If missing, the extra is grouped by type (Snippets, Plugins, Modules, Packages, Other) |
 | `description` | Short description. If missing: the repository description on GitHub |
 | `author` | Author. If missing: the repository owner |
-| `image` | Optional thumbnail: absolute URL or path in the repository (see *Extra image*). Without an image the card shows the owner's GitHub avatar |
+| `image` | Optional thumbnail: absolute URL or path in the repository (see *Extra image*). Without an image the card shows the default image of the element type, or the owner's GitHub avatar (see *Missing image*) |
 | `favorite` | `true` to mark the extra as a favorite on every site that uses the repository. `false`, `"false"`, `"no"`, `"off"`, `"0"` and `""` mean no |
 | `featured` | `true` to show the extra in the **Featured** category, on every site that uses the repository (same yes/no values as `favorite`) |
 | `hidden` | `true` to exclude the repository from the store |
@@ -240,9 +241,9 @@ has no domain or no path (e.g. `""` or `"https://"`, typical of an empty field) 
   page is never installed), optional SHA-256.
 - "Zip slip" protection (paths with `..` or absolute paths are rejected).
 - Only the folders in **Package folders copied to the site** are copied to the site: `.github/`, `docs/`,
-  `src/`… stay out.
+  `src/`… stay out, unless **Allow packages to install outside the allowed folders** is on.
 - The GitHub token is only sent to `api.github.com` and `raw.githubusercontent.com`.
-- Every installation is recorded in the system event log.
+- Every installation and uninstallation is recorded in the system event log (errors always, successful operations unless *Write installs to the system log* is off).
 
 Installing an extra still means running PHP code on the site: only add sources you trust.
 The token is stored in plain text in the module properties: use a read-only *fine-grained* token.
@@ -253,24 +254,17 @@ If an SSL certificate error appears, PHP cannot find the CA certificates: downlo
 (https://curl.se/docs/caextract.html) and set `curl.cainfo` and `openssl.cafile` to its path in `php.ini`.
 Disabling **Verify SSL certificates** works but is not recommended.
 
-## Manager themes
+## Core patches and manager themes
 
-For security, MyExtras only copies to the site the folders listed in **Package folders copied to the site**
-(default: `assets`). A manager theme usually has the structure `manager/media/style/theme-name/…`, so with the
-default configuration its files **are not copied**.
+By default MyExtras only copies to the site the folders listed in **Package folders copied to the site**
+(`assets`). A core patch (`manager/includes/…`) or a manager theme (`manager/media/style/theme-name/…`) also
+needs other folders: set **Allow packages to install outside the allowed folders** to `1` and MyExtras copies
+every folder of the package, as the original Extras does. Files are overwritten without asking: make a backup of
+the site before installing a core patch.
 
-To install a theme you have two options:
-
-- **Upload it via FTP**: it is a single folder, so just copy `manager/media/style/theme-name/` to the site and
-  select the theme in the manager configuration.
-- **Install it with MyExtras**: add the themes subfolder to **Package folders copied to the site**, for example
-  `assets,manager/media/style`, and restore the default value once the installation is done.
-  Avoid `assets,manager`: it would let a package overwrite the manager files (processors, includes,
-  `index.php`).
-
-Anyone preparing a theme to distribute with MyExtras should therefore use the structure
-`manager/media/style/theme-name/…` in the ZIP and state in the instructions the value of
-**Package folders copied to the site** to set.
+The package keeps the structure of the site in the ZIP (`manager/…`, `assets/…`). A package without elements to
+install in the manager (no `install/` folder) does not open the window with the installation options: MyExtras
+copies the files and shows the result.
 
 ## Evolution 3.x
 

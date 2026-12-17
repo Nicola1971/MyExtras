@@ -40,8 +40,8 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
 - **Disinstallazione**: un pulsante rosso sugli extras installati elenca gli elementi del pacchetto presenti nel
   manager (anche le copie disattivate dei plugin aggiornati) e, facoltativamente, i file del pacchetto copiati nel
   sito. I template ancora usati da documenti non vengono tolti, le TV in uso chiedono una conferma in più, le
-  cartelle vengono tolte solo se restano vuote e prima viene salvata una copia di sicurezza in
-  `assets/cache/myextras/backup/`.
+  cartelle vengono tolte solo se restano vuote. Facoltativamente (casella, non selezionata di default) prima
+  viene salvata una copia di backup in `assets/cache/myextras/backup/`.
 - **README**: la finestra dei dettagli può mostrare il README dell'extra (dal repository GitHub, oppure dal campo
   `readme` di un catalogo JSON, o dal repository GitHub indicato come sua `homepage`).
 - **Stesso extra in più fonti** (per esempio un fork): la scheda mostra una piccola icona e la finestra dei
@@ -80,7 +80,8 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
 | Write installs to the system log | 1 | `1` = le installazioni riuscite vengono scritte nel registro di sistema di Evo. Gli errori di installazione vengono registrati sempre |
 | Missing image | type | Immagine degli extras che non ne hanno una (o la cui immagine non si carica): `type` = immagine predefinita del tipo di elemento (snippet, plugin, modulo…), `avatar` = avatar del proprietario GitHub |
 | Versions shown per package | 10 | Versioni mostrate per pacchetto nella tendina |
-| Package folders copied to the site | assets | Cartelle del pacchetto copiate nella root del sito; accetta anche sottocartelle (vedi *Temi del manager*) |
+| Package folders copied to the site | assets | Cartelle del pacchetto copiate nella root del sito; accetta anche sottocartelle (vedi *Patch del core e temi del manager*) |
+| Allow packages to install outside the allowed folders | 0 | `1` = tutte le cartelle del pacchetto vengono copiate nel sito (es. `manager/`, `core/`), come fa l'Extras originale: serve per le patch del core e i temi del manager. `install/`, le cartelle nascoste (`.github`…) e i file nella radice del pacchetto (README, LICENSE…) non vengono mai copiati |
 | Verify SSL certificates | 1 | Verifica dei certificati HTTPS (vedi nota WAMP) |
 | Allow install from ZIP file | 1 | Mostra il riquadro "Installa da file" |
 | New extras category (days since the latest release, 0 = off) | 30 | La categoria *Novità* elenca gli extras la cui ultima versione è uscita negli ultimi N giorni. `0` = nessuna categoria *Novità* |
@@ -131,7 +132,7 @@ install/assets/modules/myextras.tpl   ← letto dall'installer (docblock @name, 
 | `category` | Categoria d'uso, testo libero: è il gruppo in cui l'extra compare nella colonna delle categorie. Per esempio le categorie di Extras: *Widgets*, *Resources*, *Users*, *Commerce*, *Gallery*, *Manager*, *Core*… Se manca, l'extra viene raggruppato per tipo (Snippet, Plugin, Moduli, Pacchetti, Altro) |
 | `description` | Descrizione breve. Se manca: la descrizione del repository su GitHub |
 | `author` | Autore. Se manca: il proprietario del repository |
-| `image` | Miniatura facoltativa: URL assoluto o percorso nel repository (vedi *Immagine dell'extra*). Senza immagine la scheda mostra l'avatar GitHub del proprietario |
+| `image` | Miniatura facoltativa: URL assoluto o percorso nel repository (vedi *Immagine dell'extra*). Senza immagine la scheda mostra l'immagine predefinita del tipo di elemento, oppure l'avatar GitHub del proprietario (vedi *Missing image*) |
 | `favorite` | `true` per segnare l'extra come preferito su tutti i siti che usano il repository. `false`, `"false"`, `"no"`, `"off"`, `"0"` e `""` valgono no |
 | `featured` | `true` per mostrare l'extra nella categoria **In evidenza**, su tutti i siti che usano il repository (stessi valori sì/no di `favorite`) |
 | `hidden` | `true` per escludere il repository dallo store |
@@ -241,9 +242,9 @@ resta senza immagine / senza link.
 - Download con verifica SSL, controllo del codice HTTP e della firma ZIP (un 404 o una pagina d'errore non
   vengono più installati), SHA-256 facoltativo.
 - Protezione "zip slip" (percorsi con `..` o assoluti rifiutati).
-- Nel sito vengono copiate solo le cartelle in **Package folders copied to the site**: `.github/`, `docs/`, `src/`… restano fuori.
+- Nel sito vengono copiate solo le cartelle in **Package folders copied to the site**: `.github/`, `docs/`, `src/`… restano fuori, a meno che **Allow packages to install outside the allowed folders** sia attivo.
 - Il token GitHub viene inviato solo a `api.github.com` e `raw.githubusercontent.com`.
-- Ogni installazione viene registrata nel registro eventi del sistema.
+- Ogni installazione e disinstallazione viene registrata nel registro eventi del sistema (gli errori sempre, le operazioni riuscite se *Write installs to the system log* è attivo).
 
 Resta vero che installare un extra significa eseguire codice PHP sul sito: includi solo sorgenti di cui ti fidi.
 Il token è salvato in chiaro nelle proprietà del modulo: usa un token *fine-grained* in sola lettura.
@@ -254,23 +255,17 @@ Se compare un errore di certificato SSL, PHP non trova i certificati CA: scarica
 (https://curl.se/docs/caextract.html) e imposta in `php.ini` `curl.cainfo` e `openssl.cafile` con il suo percorso.
 Disattivare **Verify SSL certificates** funziona ma è sconsigliato.
 
-## Temi del manager
+## Patch del core e temi del manager
 
-Per sicurezza MyExtras copia nel sito solo le cartelle elencate in **Package folders copied to the site** (default: `assets`). Un tema del
-manager di solito ha la struttura `manager/media/style/nome-tema/…`, quindi con la configurazione predefinita
-i suoi file **non vengono copiati**.
+Di default MyExtras copia nel sito solo le cartelle elencate in **Package folders copied to the site**
+(`assets`). Una patch del core (`manager/includes/…`) o un tema del manager (`manager/media/style/nome-tema/…`)
+ha bisogno anche di altre cartelle: imposta **Allow packages to install outside the allowed folders** a `1` e
+MyExtras copia tutte le cartelle del pacchetto, come fa l'Extras originale. I file vengono sovrascritti senza
+chiedere conferma: prima di installare una patch del core fai una copia del sito.
 
-Per installare un tema hai due possibilità:
-
-- **Caricarlo via FTP**: è una sola cartella, quindi basta copiare `manager/media/style/nome-tema/` nel sito e
-  selezionare il tema nella configurazione del manager.
-- **Installarlo con MyExtras**: aggiungi la sottocartella dei temi a **Package folders copied to the site**, per esempio
-  `assets,manager/media/style`, e reimposta il valore predefinito a installazione finita.
-  Evita `assets,manager`: permetterebbe a un pacchetto di sovrascrivere i file del manager (processori,
-  include, `index.php`).
-
-Chi prepara un tema da distribuire con MyExtras deve quindi usare nello ZIP la struttura
-`manager/media/style/nome-tema/…` e indicare nelle istruzioni il valore di **Package folders copied to the site** da impostare.
+Il pacchetto mantiene nello ZIP la struttura del sito (`manager/…`, `assets/…`). Un pacchetto senza elementi da
+installare nel manager (senza cartella `install/`) non apre la finestra con le opzioni di installazione: MyExtras
+copia i file e mostra l'esito.
 
 ## Evolution 3.x
 

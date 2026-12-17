@@ -513,6 +513,7 @@ var MyX = {
                     + e(L.uninst_remove_files.replace('%d', res.files.length)) + '</b><br><small class="myx-muted">' + e(L.uninst_files_hint) + '</small></span></label>'
                     + '<div class="myx-un-filelist">' + $.map(res.files, function (f) { return e(f); }).join('<br>') + '</div>';
             }
+            html += '<label class="myx-un-row myx-un-backup-row"><input type="checkbox" class="myx-un-backup"> <span>' + e(L.uninst_make_backup) + '</span></label>';
             html += '<div class="myx-modal-foot myx-un-foot"><button type="button" class="btn btn-secondary myx-un-cancel">' + e(L.uninst_cancel) + '</button> '
                 + '<button type="button" class="btn btn-danger myx-un-go"><i class="fa fa-trash"></i> ' + e(L.uninst_confirm) + '</button></div>';
             body.html(html);
@@ -523,7 +524,7 @@ var MyX = {
                 if (!comps.length && !files.length) { alert(L.uninst_nothing); return; }
                 if (body.find('input[name="c"][data-tv-used]:checked').length && !confirm(L.uninst_tv_confirm)) { return; }
                 $(this).prop('disabled', true).find('.fa').attr('class', 'fa fa-spinner fa-spin');
-                MyX.post('uninstall', { pkg: id, components: comps, files: files }, function (r) {
+                MyX.post('uninstall', { pkg: id, components: comps, files: files, backup: body.find('.myx-un-backup').is(':checked') ? 1 : 0 }, function (r) {
                     var out = '';
                     if (r.removed && r.removed.length) { out += '<p class="myx-un-ok"><i class="fa fa-check"></i> ' + e(L.uninst_done.replace('%s', r.removed.join(', '))) + (r.files ? ' + ' + r.files + ' file' : '') + '</p>'; }
                     else if (r.files) { out += '<p class="myx-un-ok"><i class="fa fa-check"></i> ' + e(L.uninst_done.replace('%s', r.files + ' file')) + '</p>'; }

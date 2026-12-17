@@ -71,6 +71,8 @@ class MyExtras
             'copy_dirs'        => $copy ? $copy : array('assets'),
             'ssl_verify'       => $bool('ssl_verify', true),
             'allow_upload'     => $bool('allow_upload', true),
+            // copia tutte le cartelle del pacchetto (manager/, core/…), come l'Extras originale
+            'copy_all'         => $bool('copy_all', false),
             // riquadro delle fonti: hidden (solo il pulsante di aggiornamento), list (elenco), filter (filtro per fonte)
             'sources_display'  => (isset($p['sources_display']) && in_array($p['sources_display'], array('hidden', 'list', 'filter'), true))
                 ? $p['sources_display'] : 'hidden',
@@ -201,7 +203,7 @@ class MyExtras
         list($pkg, $version) = $found;
         $what = $pkg['title'] . ' ' . $version['version'];
 
-        $inst = new MyExtrasInstaller(MYX_WORK, $this->cfg['copy_dirs']);
+        $inst = new MyExtrasInstaller(MYX_WORK, $this->cfg['copy_dirs'], $this->cfg['copy_all']);
         if (!$inst->begin()) {
             $fail(implode("\n", $inst->errors));
         }
@@ -217,7 +219,8 @@ class MyExtras
             $fail($err);
         }
 
-        if (!$fast) {
+        $noElements = !$inst->hasElements();
+        if (!$fast && !$noElements) {
             // installer con opzioni: l'esito lo mostra l'installer; si registra il pacchetto scaricato
             $this->logInfo($what . ' (' . $version['file'] . ')');
             header('Location: ' . $this->modx->config['site_url'] . MYX_URL . 'installer/index.php?action=options');
@@ -229,6 +232,11 @@ class MyExtras
             $this->logError('install ' . $what, trim(strip_tags(str_replace(array('</p>', '<br />', '<br>'), "\n", $res['output']))));
         } else {
             $this->logInfo($what . ' (' . $version['file'] . ')');
+        }
+        if (!$fast) {
+            // pacchetto senza elementi (solo file): niente finestra delle opzioni vuota, solo l'esito
+            $this->htmlResult($res['errors'] ? '' : MyExtrasLang::t('files_installed', $what, $inst->copied),
+                $res['errors'] ? trim(strip_tags(str_replace(array('</p>', '<br />', '<br>'), "\n", $res['output']))) : '');
         }
         $this->json(array(
             'result'  => $res['errors'] == 0,
@@ -328,9 +336,10 @@ class MyExtras
         }
         $un = new MyExtrasUninstaller($this->modx, $this->cfg['copy_dirs']);
         $slug = preg_replace('/[^a-z0-9_-]+/i', '-', $prev['pkg']);
-        $res = $un->remove($components, $files, MYX_WORK . 'backup/' . date('Ymd-His') . '-' . $slug);
+        $backup = !empty($_REQUEST['backup']) ? MYX_WORK . 'backup/' . date('Ymd-His') . '-' . $slug : '';
+        $res = $un->remove($components, $files, $backup);
         $summary = $prev['title'] . ': ' . implode(', ', $res['removed'])
-            . ($res['files'] ? ' + ' . $res['files'] . ' file' : '') . ' (backup: ' . $res['backup'] . ')';
+            . ($res['files'] ? ' + ' . $res['files'] . ' file' : '') . ($res['backup'] !== '' ? ' (backup: ' . $res['backup'] . ')' : '');
         if ($res['errors'] || $res['skipped']) {
             $this->logError($what, $summary . "\n" . implode("\n", array_merge($res['skipped'], $res['errors'])));
         } else {
@@ -508,7 +517,7 @@ class MyExtras
         if (strtolower(pathinfo($_FILES['install_file']['name'], PATHINFO_EXTENSION)) !== 'zip') {
             $fail('Only ZIP files allowed');
         }
-        $inst = new MyExtrasInstaller(MYX_WORK, $this->cfg['copy_dirs']);
+        $inst = new MyExtrasInstaller(MYX_WORK, $this->cfg['copy_dirs'], $this->cfg['copy_all']);
         if (!$inst->begin() || !move_uploaded_file($_FILES['install_file']['tmp_name'], $inst->zipPath()) || !$inst->unpack()) {
             $err = $inst->errors ? implode('<br>', array_map('htmlspecialchars', $inst->errors)) : $this->lang['error_upload'];
             $inst->cleanup();
@@ -770,7 +779,7 @@ class MyExtras
         $keys = array('install', 'reinstall', 'update', 'installed', 'installed2', 'alert_overwrite', 'more', 'version',
             'date', 'author', 'downloads', 'homepage', 'no_packages', 'loading', 'install_error', 'install_ok', 'catalog_updated',
             'from_cache', 'type_snippet', 'type_plugin', 'type_module', 'type_package', 'type_other', 'type_chunk', 'type_template', 'type_tv', 'updating_catalog',
-            'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'src_users', 'src_repos', 'src_json', 'new_extras', 'all_types', 'also_in', 'uninstall', 'uninst_title', 'uninst_intro', 'uninst_preparing', 'uninst_no_archive', 'uninst_components', 'uninst_none', 'uninst_copies', 'uninst_files', 'uninst_remove_files', 'uninst_files_hint', 'uninst_confirm', 'uninst_cancel', 'uninst_tv_used', 'uninst_tpl_used', 'uninst_tv_confirm', 'uninst_nothing', 'uninst_done', 'uninst_skipped', 'uninst_backup', 'uninst_failed', 'readme', 'readme_missing', 'loading', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done');
+            'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'src_users', 'src_repos', 'src_json', 'new_extras', 'all_types', 'also_in', 'uninstall', 'uninst_title', 'uninst_intro', 'uninst_preparing', 'uninst_no_archive', 'uninst_components', 'uninst_none', 'uninst_copies', 'uninst_files', 'uninst_remove_files', 'uninst_files_hint', 'uninst_confirm', 'uninst_cancel', 'uninst_tv_used', 'uninst_tpl_used', 'uninst_tv_confirm', 'uninst_nothing', 'uninst_done', 'uninst_skipped', 'uninst_backup', 'uninst_make_backup', 'uninst_failed', 'readme', 'readme_missing', 'loading', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done');
         $out = array();
         foreach ($keys as $k) {
             $out[$k] = isset($this->lang[$k]) ? $this->lang[$k] : $k;
@@ -786,6 +795,21 @@ class MyExtras
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
         echo json_encode($data);
+        exit;
+    }
+
+    /** Esito nella finestra dell'installer con opzioni, per i pacchetti senza elementi da scegliere */
+    private function htmlResult($ok, $error)
+    {
+        if (ob_get_level() > 0) {
+            ob_clean();
+        }
+        $e = function ($s) { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); };
+        echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>MyExtras</title></head>'
+            . '<body style="font-family:sans-serif;font-size:14px;padding:16px 56px 28px 20px;margin:0;line-height:1.45">'
+            . ($ok !== '' ? '<p style="color:#3c763d;font-weight:bold;font-size:15px;margin:0">' . $e($ok) . '</p>' : '')
+            . ($error !== '' ? '<h3 style="color:#c00;margin-top:0">' . $e($this->lang['install_error']) . '</h3><pre style="white-space:pre-wrap">' . $e($error) . '</pre>' : '')
+            . '</body></html>'; // si chiude con la X della finestra
         exit;
     }
 

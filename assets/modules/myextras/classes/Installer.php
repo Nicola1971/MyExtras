@@ -18,11 +18,30 @@ class MyExtrasInstaller
 
     private $work;      // assets/cache/myextras/
     private $copyDirs;
+    /** "Allow packages to install outside the allowed folders": tutte le cartelle del pacchetto, come l'Extras originale */
+    private $copyAll;
 
-    public function __construct($workDir, array $copyDirs)
+    public function __construct($workDir, array $copyDirs, $copyAll = false)
     {
         $this->work = rtrim($workDir, '/\\') . '/';
         $this->copyDirs = $copyDirs;
+        $this->copyAll = (bool)$copyAll;
+    }
+
+    /** Il pacchetto contiene elementi da installare nel manager (install/…/*.tpl o .sql)? */
+    public function hasElements()
+    {
+        $dir = $this->installPath() . 'install';
+        if (!is_dir($dir)) {
+            return false;
+        }
+        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $f) {
+            if ($f->isFile() && preg_match('/\.(tpl|sql)$/i', $f->getFilename())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public function zipPath()
@@ -106,8 +125,19 @@ class MyExtrasInstaller
         // 1) tutto il pacchetto nella cartella letta dall'installer
         self::copyTree($root, $this->installPath());
 
-        // 2) solo le cartelle consentite nella root del sito
-        foreach ($this->copyDirs as $dir) {
+        // 2) nella root del sito: tutte le cartelle del pacchetto (tranne install/ e quelle nascoste, es. .github)
+        //    se l'opzione è attiva, altrimenti solo le cartelle consentite. I file nella radice (README, LICENSE,
+        //    evo-extra.json…) non vengono copiati.
+        $dirs = $this->copyDirs;
+        if ($this->copyAll) {
+            $dirs = array();
+            foreach (array_diff(scandir($root), array('.', '..')) as $e) {
+                if ($e[0] !== '.' && $e !== '__MACOSX' && is_dir($root . '/' . $e)) {
+                    $dirs[] = $e;
+                }
+            }
+        }
+        foreach ($dirs as $dir) {
             $dir = trim($dir, "/\\ \t");
             if ($dir === '' || strpos($dir, '..') !== false || strtolower($dir) === 'install') {
                 continue;
@@ -123,15 +153,22 @@ class MyExtrasInstaller
     /** La radice è la cartella che contiene assets/ o install/ (al massimo un livello sotto). */
     private function findRoot($tmp)
     {
-        if (is_dir($tmp . '/assets') || is_dir($tmp . '/install')) {
+        // con l'opzione attiva vale anche un pacchetto di sole patch del manager o di Evo 3 (manager/, core/)
+        $tops = $this->copyAll ? array('assets', 'install', 'manager', 'core') : array('assets', 'install');
+        $has = function ($dir) use ($tops) {
+            foreach ($tops as $t) {
+                if (is_dir($dir . '/' . $t)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        if ($has($tmp)) {
             return $tmp;
         }
         $entries = array_values(array_diff(scandir($tmp), array('.', '..', '__MACOSX')));
-        if (count($entries) === 1 && is_dir($tmp . '/' . $entries[0])) {
-            $sub = $tmp . '/' . $entries[0];
-            if (is_dir($sub . '/assets') || is_dir($sub . '/install')) {
-                return $sub;
-            }
+        if (count($entries) === 1 && is_dir($tmp . '/' . $entries[0]) && $has($tmp . '/' . $entries[0])) {
+            return $tmp . '/' . $entries[0];
         }
         return null;
     }
