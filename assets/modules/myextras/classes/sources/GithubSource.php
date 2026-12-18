@@ -485,7 +485,8 @@ class MyExtrasGithubSource
 
     public static function cleanVersion($v)
     {
+        // "v1.2", "v 1.2", "V.1.2" → "1.2" (es. @version v 1.4.1 nel .tpl di WidgetManager)
         $v = trim((string)$v);
-        return preg_match('/^[vV]\d/', $v) ? substr($v, 1) : $v;
+        return preg_match('/^[vV][\s.]*(?=\d)/', $v, $m) ? substr($v, strlen($m[0])) : $v;
     }
 }
