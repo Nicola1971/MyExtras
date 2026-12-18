@@ -84,7 +84,7 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
 | Allow packages to install outside the allowed folders | no | `yes` = every folder of the package is copied to the site (e.g. `manager/`, `core/`), as the original Extras does: needed for core patches and manager themes. `install/`, hidden folders (`.github`…) and the files in the package root (README, LICENSE…) are never copied |
 | Verify SSL certificates | yes | Verification of HTTPS certificates (see the WAMP note) |
 | Allow install from ZIP file | yes | Shows the "Install from file" panel |
-| New extras category (days since the latest release, 0 = off) | 30 | The *New* category lists the extras whose latest version was released in the last N days. `0` = no *New* category |
+| New extras category (days since the latest release, 0: off) | 30 | The *New* category lists the extras whose latest version was released in the last N days. `0` = no *New* category |
 | Default sort order | name | Initial order of the list: `name` (A-Z), `name_desc` (Z-A), `date` (date of the latest release, newest first) or `date_asc` (oldest first). The choice made with the selector is remembered by the browser |
 | Sources panel | hidden | What the *Sources* panel shows: `hidden` = no panel (the *Refresh catalog* button is in the toolbar, the date of the last update in its tooltip), `list` = the configured sources, `filter` = the sources as a filter, grouped into GitHub users/organizations, extra repositories (by owner) and JSON catalogs. `filter` is useful mainly with JSON catalogs from different sites |
 
