@@ -86,7 +86,7 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
 | Allow packages to install outside the allowed folders | no | `yes` = tutte le cartelle del pacchetto vengono copiate nel sito (es. `manager/`, `core/`), come fa l'Extras originale: serve per le patch del core e i temi del manager. `install/`, le cartelle nascoste (`.github`…) e i file nella radice del pacchetto (README, LICENSE…) non vengono mai copiati |
 | Verify SSL certificates | yes | Verifica dei certificati HTTPS (vedi nota WAMP) |
 | Allow install from ZIP file | yes | Mostra il riquadro "Installa da file" |
-| New extras category (days since the latest release, 0 = off) | 30 | La categoria *Novità* elenca gli extras la cui ultima versione è uscita negli ultimi N giorni. `0` = nessuna categoria *Novità* |
+| New extras category (days since the latest release, 0: off) | 30 | La categoria *Novità* elenca gli extras la cui ultima versione è uscita negli ultimi N giorni. `0` = nessuna categoria *Novità* |
 | Default sort order | name | Ordine iniziale dell'elenco: `name` (A-Z), `name_desc` (Z-A), `date` (data dell'ultima release, più recenti prima) o `date_asc` (più vecchie prima). La scelta fatta con il selettore viene ricordata nel browser |
 | Sources panel | hidden | Cosa mostra il riquadro *Sorgenti*: `hidden` = nessun riquadro (il pulsante *Aggiorna catalogo* è nella barra, la data dell'ultimo aggiornamento nel suo suggerimento), `list` = le fonti configurate, `filter` = le fonti come filtro, divise in utenti/organizzazioni GitHub, extra repository (per proprietario) e cataloghi JSON. `filter` è utile soprattutto con cataloghi JSON di siti diversi |
 
