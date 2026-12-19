@@ -124,3 +124,5 @@ $_Lang['files_installed'] = '%s installé : %d fichiers copiés sur le site.';
 $_Lang['uninst_make_backup'] = 'Enregistrer d\'abord une copie de sauvegarde (dans assets/cache/myextras/backup/)';
 $_Lang['install_options'] = 'Installer avec options';
 $_Lang['install_options_hint'] = 'Ouvre l\'installateur complet : affiche les éléments du paquet et permet de choisir lesquels installer';
+$_Lang['readonly_notice'] = 'Lecture seule';
+$_Lang['error_not_allowed'] = 'Vous n\'êtes pas autorisé à installer, mettre à jour ou désinstaller des extras : adressez-vous à l\'administrateur du site.';

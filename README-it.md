@@ -50,6 +50,8 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
   dettagli elenca le altre fonti.
 - **Installazione più sicura** rispetto all'originale: il server scarica solo pacchetti presenti nel catalogo e
   copia nel sito solo le cartelle consentite ([dettagli](#sicurezza-differenze-dalloriginale)).
+- **Siti dei clienti**: solo gli utenti che scegli possono installare e disinstallare; gli altri vedono il catalogo in
+  sola lettura ([dettagli](#siti-dei-clienti-utenti-in-sola-lettura)).
 - **Convive con Extras**: usa cartella, cache e GUID propri, quindi lo Store originale resta disponibile.
 - Interfaccia e messaggi in **italiano, inglese, tedesco, spagnolo, francese, olandese, russo e ucraino**, secondo
   la lingua del manager (su Evolution 1.4 e 3.x). Le altre lingue usano l'inglese.
@@ -86,6 +88,8 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
 | Allow packages to install outside the allowed folders | no | `yes` = tutte le cartelle del pacchetto vengono copiate nel sito (es. `manager/`, `core/`), come fa l'Extras originale: serve per le patch del core e i temi del manager. `install/`, le cartelle nascoste (`.github`…) e i file nella radice del pacchetto (README, LICENSE…) non vengono mai copiati |
 | Verify SSL certificates | yes | Verifica dei certificati HTTPS (vedi nota WAMP) |
 | Allow install from ZIP file | yes | Mostra il riquadro "Installa da file" |
+| Users who can install and uninstall | | Nomi utente del manager, separati da virgola. Vuoto = tutti. Gli altri utenti vedono il catalogo in sola lettura (vedi *Siti dei clienti*) |
+| Users who can see private repositories | | Nomi utente del manager, separati da virgola. Vuoto = tutti. Gli altri utenti non vedono gli extras dei repository privati né il riquadro Sorgenti; indipendente dal parametro precedente |
 | New extras category (days since the latest release, 0: off) | 30 | La categoria *Novità* elenca gli extras la cui ultima versione è uscita negli ultimi N giorni. `0` = nessuna categoria *Novità* |
 | Default sort order | name | Ordine iniziale dell'elenco: `name` (A-Z), `name_desc` (Z-A), `date` (data dell'ultima release, più recenti prima) o `date_asc` (più vecchie prima). La scelta fatta con il selettore viene ricordata nel browser |
 | Sources panel | hidden | Cosa mostra il riquadro *Sorgenti*: `hidden` = nessun riquadro (il pulsante *Aggiorna catalogo* è nella barra, la data dell'ultimo aggiornamento nel suo suggerimento), `list` = le fonti configurate, `filter` = le fonti come filtro, divise in utenti/organizzazioni GitHub, extra repository (per proprietario) e cataloghi JSON. `filter` è utile soprattutto con cataloghi JSON di siti diversi |
@@ -246,6 +250,23 @@ Nei cataloghi remoti `file` può essere relativo all'URL del catalogo; nei catal
 assoluto. Le versioni con un `file` senza dominio o senza percorso (es. `""` o `"https://"`, tipici di un campo vuoto)
 vengono ignorate, così come i valori di `image` e `homepage` senza percorso (es. solo l'indirizzo del sito): la scheda
 resta senza immagine / senza link.
+
+## Siti dei clienti (utenti in sola lettura)
+
+Per lasciare MyExtras sul sito di un cliente, per gli aggiornamenti dei tuoi extras, senza che il cliente possa
+installare o disinstallare nulla, imposta **Users who can install and uninstall** con il tuo nome utente del
+manager (o più nomi, separati da virgola). Gli altri utenti vedono il catalogo in sola lettura: niente Installa,
+Aggiorna, Reinstalla, Disinstalla, *Installa con opzioni*, *Installa i preferiti mancanti* e *Installa da file*;
+vedono comunque quali extras sono installati e quali aggiornamenti ci sono. Il controllo è fatto sul server per
+ogni azione, non solo nascondendo i pulsanti.
+
+A parte, **Users who can see private repositories** nasconde a tutti gli altri gli extras dei repository privati (e
+il riquadro Sorgenti, che elenca i repository). I due parametri sono indipendenti: per esempio un cliente può
+installare e aggiornare i tuoi extras pubblici senza vedere quelli privati, oppure vedere tutto in sola lettura.
+
+La protezione vale solo se il ruolo del cliente non può modificare i moduli: nei ruoli di Evo lascia *Esegui
+modulo* e togli *Modifica modulo*, altrimenti il cliente può cambiare la configurazione (e leggere il token GitHub).
+Per limitare anche gli extras installabili, imposta solo le tue fonti (il tuo utente GitHub, il tuo catalogo JSON).
 
 ## Sicurezza (differenze dall'originale)
 

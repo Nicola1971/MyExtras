@@ -124,3 +124,5 @@ $_Lang['files_installed'] = '%s geïnstalleerd: %d bestanden naar de site gekopi
 $_Lang['uninst_make_backup'] = 'Eerst een reservekopie opslaan (in assets/cache/myextras/backup/)';
 $_Lang['install_options'] = 'Installeren met opties';
 $_Lang['install_options_hint'] = 'Opent het volledige installatieprogramma: toont de elementen van het pakket en laat je kiezen welke je installeert';
+$_Lang['readonly_notice'] = 'Alleen lezen';
+$_Lang['error_not_allowed'] = 'Je mag geen extras installeren, bijwerken of verwijderen: vraag het aan de beheerder van de site.';

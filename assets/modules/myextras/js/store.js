@@ -570,7 +570,7 @@ var MyX = {
     updateFavBox: function () {
         var m = MyX.missingFavorites(), n = m.todo.length + m.skip.length;
         $('#myx_fav_box').toggle(n > 0 || $('#myx_fav_status').html() !== '');
-        $('#myx_fav_install').toggle(n > 0).prop('disabled', false);
+        $('#myx_fav_install').toggle(n > 0 && !MyX.readOnly()).prop('disabled', false);
         $('#myx_fav_box .myx-fav-count').text('(' + n + ')');
     },
 
@@ -637,10 +637,13 @@ var MyX = {
         }
     },
 
+    /** Utente in sola lettura (Users who can install and uninstall): nessuna installazione dal browser */
+    readOnly: function () { return $('body').hasClass('myx-readonly'); },
+
     /** Installazione: veloce di default; full = installer con opzioni (dalla finestra dei dettagli) */
     install: function (el, full) {
         var id = el.attr('data-id'), it = MyX.find(id);
-        if (!it) { return; }
+        if (!it || MyX.readOnly()) { return; }
         var ver = el.find('select[name=link]').val() || it.version;
         var q = '&action=install&pkg=' + encodeURIComponent(id) + '&ver=' + encodeURIComponent(ver) + '&token=' + encodeURIComponent(MyX.token);
 

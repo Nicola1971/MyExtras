@@ -15,7 +15,7 @@
     [+onManagerMainFrameHeaderHTMLBlock+]
 </head>
 
-<body class="myx [+body_class_name+]">
+<body class="myx [+body_class_name+] [+readonly_class+]">
 <h1 class="pagetitle">
       <span class="pagetitle-icon">
         <i class="[+module_icon+]"></i>
@@ -25,6 +25,7 @@
       </span>
 </h1>
 <div id="store_errors" class="alert alert-warning" style="display:none;margin:0 15px 10px"></div>
+<div id="myx_readonly" class="alert alert-info myx-readonly-note" style="[+readonly_style+]"><i class="fa fa-lock"></i> [+readonly_notice+]</div>
 <div class="wrapper">
     <div class="container-fluid">
         <div class="row">
@@ -138,6 +139,7 @@
                             <a href="#" class="btn btn-primary item-reinstall">%L_reinstall% <i class="curr">%L_installed%</i></a>
                             <a href="#" class="btn btn-primary item-update">%L_update% <i class="curr">%L_installed% - %current_version%</i></a>
                             <select name="link">%options%</select>
+                            <span class="myx-ro-state"><i class="fa fa-check"></i> %L_installed%<span class="myx-ro-ver"> - %current_version%</span></span>
                         </div>
                     </div>
                 </div>

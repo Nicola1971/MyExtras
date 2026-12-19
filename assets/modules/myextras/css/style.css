@@ -823,3 +823,15 @@ body.darkness .fancybox-skin { background: #262a30 !important; }
 .myx-modal > .myx-modal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 .myx-modal-foot .myx-install-full { margin-right: auto; }
 .myx-modal-foot .myx-install-full .fa { margin-right: 4px; }
+
+/* 1.6.4: utenti in sola lettura ("Users who can install and uninstall"): niente installazioni né disinstallazioni */
+body.myx-readonly .item-install, body.myx-readonly .item-update, body.myx-readonly .item-reinstall,
+body.myx-readonly .install_extras select, body.myx-readonly .item-delete, body.myx-readonly #myx_fav_install,
+body.myx-readonly .myx-install-full { display: none !important; }
+/* al posto dei pulsanti: stato dell'extra installato (con la versione se c'è un aggiornamento) */
+.myx-ro-state { display: none; align-self: center; color: #5cb85c; font-size: 13px; }
+.myx-ro-state .fa { margin-right: 4px; }
+body.myx-readonly .pack_update .myx-ro-state, body.myx-readonly .pack_reinstall .myx-ro-state { display: inline-block; }
+body.myx-readonly .pack_reinstall .myx-ro-ver { display: none; }
+body.myx-readonly .pack_update .myx-ro-state { color: #f0ad4e; }
+.myx .myx-readonly-note { margin: 0 25px 10px 20px !important; }

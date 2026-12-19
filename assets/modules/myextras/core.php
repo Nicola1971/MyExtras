@@ -13,7 +13,7 @@ if (!defined('IN_MANAGER_MODE') || IN_MANAGER_MODE !== true || !$modx->hasPermis
     die('<b>INCLUDE_ORDERING_ERROR</b><br /><br />Please use the EVO Content Manager instead of accessing this file directly.');
 }
 
-define('MYX_VERSION', '1.6.3');
+define('MYX_VERSION', '1.6.4');
 define('MYX_URL', 'assets/modules/myextras/');
 define('MYX_PATH', MODX_BASE_PATH . MYX_URL);
 define('MYX_WORK', MODX_BASE_PATH . 'assets/cache/myextras/');

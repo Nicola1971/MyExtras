@@ -48,6 +48,8 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
   the other sources.
 - **Safer installation** than the original: the server only downloads packages listed in the catalog and only
   copies the allowed folders to the site ([details](#security-differences-from-the-original)).
+- **Client sites**: only the users you choose can install and uninstall; the others see the catalog read-only
+  ([details](#client-sites-read-only-users)).
 - **Coexists with Extras**: it uses its own folder, cache and GUID, so the original Store stays available.
 - Interface and messages in **English, Italian, German, Spanish, French, Dutch, Russian and Ukrainian**, following
   the manager language (on Evolution 1.4 and 3.x). Other languages fall back to English.
@@ -84,6 +86,8 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
 | Allow packages to install outside the allowed folders | no | `yes` = every folder of the package is copied to the site (e.g. `manager/`, `core/`), as the original Extras does: needed for core patches and manager themes. `install/`, hidden folders (`.github`…) and the files in the package root (README, LICENSE…) are never copied |
 | Verify SSL certificates | yes | Verification of HTTPS certificates (see the WAMP note) |
 | Allow install from ZIP file | yes | Shows the "Install from file" panel |
+| Users who can install and uninstall | | Manager usernames, comma separated. Empty = everyone. The other users see the catalog read-only (see *Client sites*) |
+| Users who can see private repositories | | Manager usernames, comma separated. Empty = everyone. The other users do not see the extras of private repositories, nor the Sources panel; independent of the previous parameter |
 | New extras category (days since the latest release, 0: off) | 30 | The *New* category lists the extras whose latest version was released in the last N days. `0` = no *New* category |
 | Default sort order | name | Initial order of the list: `name` (A-Z), `name_desc` (Z-A), `date` (date of the latest release, newest first) or `date_asc` (oldest first). The choice made with the selector is remembered by the browser |
 | Sources panel | hidden | What the *Sources* panel shows: `hidden` = no panel (the *Refresh catalog* button is in the toolbar, the date of the last update in its tooltip), `list` = the configured sources, `filter` = the sources as a filter, grouped into GitHub users/organizations, extra repositories (by owner) and JSON catalogs. `filter` is useful mainly with JSON catalogs from different sites |
@@ -244,6 +248,22 @@ package:
 In remote catalogs `file` can be relative to the catalog URL; in local catalogs it must be an absolute URL. Versions whose `file`
 has no domain or no path (e.g. `""` or `"https://"`, typical of an empty field) are ignored, and so are `image` and
 `homepage` values without a path (e.g. just the site address): the card then shows no image / no link.
+
+## Client sites (read-only users)
+
+To leave MyExtras on a client's site, for the updates of your extras, without letting the client install or
+uninstall anything, set **Users who can install and uninstall** to your manager username (or several, comma
+separated). The other users see the catalog read-only: no Install, Update, Reinstall, Uninstall, *Install with
+options*, *Install missing favorites* or *Install from file*; they still see which extras are installed and which
+updates are available. The check is done on the server for every action, not only by hiding the buttons.
+
+Separately, **Users who can see private repositories** hides the extras of private repositories (and the Sources
+panel, which lists the repositories) from everyone else. The two parameters are independent: for example a client
+can install and update your public extras without seeing the private ones, or see everything read-only.
+
+This only protects the module if the client's role cannot edit modules: in the Evo role settings, leave *Run
+module* and remove *Edit module*, otherwise the client can change the configuration (and read the GitHub token).
+To restrict the extras that can be installed, also set only your own sources (your GitHub user, your JSON catalog).
 
 ## Security (differences from the original)
 

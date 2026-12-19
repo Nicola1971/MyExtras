@@ -71,6 +71,10 @@ class MyExtras
             'copy_dirs'        => $copy ? $copy : array('assets'),
             'ssl_verify'       => $bool('ssl_verify', true),
             'allow_upload'     => $bool('allow_upload', true),
+            // utenti del manager che possono installare/aggiornare/disinstallare (vuoto = tutti); gli altri in sola lettura
+            'admin_users'      => array_map('strtolower', $list('admin_users')),
+            // utenti che vedono gli extras dei repository privati (vuoto = tutti), indipendente dal precedente
+            'private_users'    => array_map('strtolower', $list('private_users')),
             // copia tutte le cartelle del pacchetto (manager/, core/…), come l'Extras originale
             'copy_all'         => $bool('copy_all', false),
             // riquadro delle fonti: hidden (solo il pulsante di aggiornamento), list (elenco), filter (filtro per fonte)
@@ -81,8 +85,48 @@ class MyExtras
         );
     }
 
+    /** L'utente del manager è nella lista? Lista vuota = tutti. */
+    private function userIn(array $users)
+    {
+        if (!$users) {
+            return true;
+        }
+        $name = '';
+        if (method_exists($this->modx, 'getLoginUserName')) {
+            $name = (string)$this->modx->getLoginUserName('mgr');
+        }
+        if ($name === '' && isset($_SESSION['mgrShortname'])) {
+            $name = (string)$_SESSION['mgrShortname'];
+        }
+        return $name !== '' && in_array(strtolower($name), $users, true);
+    }
+
+    /** Può installare, aggiornare e disinstallare? (Users who can install and uninstall) */
+    private function canManage()
+    {
+        return $this->userIn($this->cfg['admin_users']);
+    }
+
+    /** Non vede gli extras dei repository privati? (Users who can see private repositories) */
+    private function hidePrivate()
+    {
+        return !$this->userIn($this->cfg['private_users']);
+    }
+
     public function handle($action)
     {
+        // utenti non autorizzati: nessuna installazione, aggiornamento o disinstallazione (controllo sul server)
+        if (in_array($action, array('install', 'install_file', 'uninstall_preview', 'uninstall'), true) && !$this->canManage()) {
+            $msg = $this->lang['error_not_allowed'];
+            $this->logError($action, $msg);
+            if ($action === 'install_file') {
+                die(htmlspecialchars($msg));
+            }
+            if ($action === 'install' && (isset($_REQUEST['method']) ? $_REQUEST['method'] : '') !== 'fast') {
+                $this->htmlError($msg);
+            }
+            $this->json(array('result' => false, 'error' => $msg));
+        }
         switch ($action) {
             case 'api':
                 $this->actionApi();
@@ -128,9 +172,12 @@ class MyExtras
             'lang_json'      => htmlspecialchars(json_encode($this->jsLang()), ENT_QUOTES, 'UTF-8'),
             'body_class_name'=> myextras_theme_class($this->modx),
             'sort_default'   => $this->cfg['sort_default'],
-            'upload_style'   => $this->cfg['allow_upload'] ? '' : 'display:none',
-            'sources_info'   => $this->sourcesInfo(),
-            'sources_style'  => $this->cfg['sources_display'] === 'hidden' ? 'display:none' : '',
+            'upload_style'   => $this->cfg['allow_upload'] && $this->canManage() ? '' : 'display:none',
+            // chi non vede i repository privati non vede nemmeno l'elenco delle fonti (nomi dei repository)
+            'sources_info'   => $this->hidePrivate() ? '' : $this->sourcesInfo(),
+            'sources_style'  => $this->cfg['sources_display'] === 'hidden' || $this->hidePrivate() ? 'display:none' : '',
+            'readonly_class' => $this->canManage() ? '' : 'myx-readonly',
+            'readonly_style' => $this->canManage() ? 'display:none' : '',
             'onManagerMainFrameHeaderHTMLBlock' => is_array($evt) ? implode("\n", $evt) : '',
         ));
         $tpl = file_get_contents(MYX_PATH . 'template/main.html');
@@ -162,7 +209,12 @@ class MyExtras
                 $data['stale'] = false;
             }
         }
+        if ($this->hidePrivate() && isset($data['packages'])) {
+            // gli altri utenti non vedono gli extras dei repository privati, nemmeno nella risposta
+            $data['packages'] = array_values(array_filter($data['packages'], function ($p) { return empty($p['private']); }));
+        }
         $out = $this->catalog->toClient($data, $this->installedVersions(), $this->lang);
+        $out['can_manage'] = $this->canManage();
         $out['stale'] = !empty($data['stale']);
         // date mostrate nel formato del manager (Configurazione → "Formato data"); 'date' resta AAAA-MM-GG per l'ordinamento
         foreach ($out['items'] as $i => $it) {
@@ -201,6 +253,9 @@ class MyExtras
             $fail($this->lang['error_not_in_catalog']);
         }
         list($pkg, $version) = $found;
+        if (!empty($pkg['private']) && $this->hidePrivate()) {
+            $fail($this->lang['error_not_in_catalog']);
+        }
         $what = $pkg['title'] . ' ' . $version['version'];
 
         $inst = new MyExtrasInstaller(MYX_WORK, $this->cfg['copy_dirs'], $this->cfg['copy_all']);
@@ -257,7 +312,7 @@ class MyExtras
             $this->json(array('result' => false, 'error' => $this->lang['error_token']));
         }
         $pkg = $this->findPackage(isset($_REQUEST['pkg']) ? (string)$_REQUEST['pkg'] : '');
-        if (!$pkg) {
+        if (!$pkg || (!empty($pkg['private']) && $this->hidePrivate())) {
             $this->json(array('result' => false, 'error' => $this->lang['error_not_in_catalog']));
         }
         $checkType = $pkg['element_type'] !== '' ? $pkg['element_type'] : $pkg['type'];
@@ -360,7 +415,7 @@ class MyExtras
             $this->json(array('result' => false, 'error' => $this->lang['error_token']));
         }
         $pkg = $this->findPackage(isset($_REQUEST['pkg']) ? (string)$_REQUEST['pkg'] : '');
-        if (!$pkg) {
+        if (!$pkg || (!empty($pkg['private']) && $this->hidePrivate())) {
             $this->json(array('result' => false, 'error' => $this->lang['error_not_in_catalog']));
         }
         $urls = array();
@@ -779,7 +834,7 @@ class MyExtras
         $keys = array('install', 'reinstall', 'update', 'installed', 'installed2', 'alert_overwrite', 'more', 'version',
             'date', 'author', 'downloads', 'homepage', 'no_packages', 'loading', 'install_error', 'install_ok', 'catalog_updated',
             'from_cache', 'type_snippet', 'type_plugin', 'type_module', 'type_bundle', 'install_options', 'install_options_hint', 'type_other', 'type_chunk', 'type_template', 'type_tv', 'updating_catalog',
-            'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'src_users', 'src_repos', 'src_json', 'new_extras', 'all_types', 'also_in', 'uninstall', 'uninst_title', 'uninst_intro', 'uninst_preparing', 'uninst_no_archive', 'uninst_components', 'uninst_none', 'uninst_copies', 'uninst_files', 'uninst_remove_files', 'uninst_files_hint', 'uninst_confirm', 'uninst_cancel', 'uninst_tv_used', 'uninst_tpl_used', 'uninst_tv_confirm', 'uninst_nothing', 'uninst_done', 'uninst_skipped', 'uninst_backup', 'uninst_make_backup', 'uninst_failed', 'readme', 'readme_missing', 'loading', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done');
+            'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'src_users', 'src_repos', 'src_json', 'new_extras', 'all_types', 'also_in', 'uninstall', 'uninst_title', 'uninst_intro', 'uninst_preparing', 'uninst_no_archive', 'uninst_components', 'uninst_none', 'uninst_copies', 'uninst_files', 'uninst_remove_files', 'uninst_files_hint', 'uninst_confirm', 'uninst_cancel', 'uninst_tv_used', 'uninst_tpl_used', 'uninst_tv_confirm', 'uninst_nothing', 'uninst_done', 'uninst_skipped', 'uninst_backup', 'uninst_make_backup', 'uninst_failed', 'readme', 'readme_missing', 'loading', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done', 'readonly_notice');
         $out = array();
         foreach ($keys as $k) {
             $out[$k] = isset($this->lang[$k]) ? $this->lang[$k] : $k;

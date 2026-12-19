@@ -348,6 +348,7 @@ class MyExtrasGithubSource
             'category'     => !empty($manifest['category']) ? (string)$manifest['category'] : $typeLabel,
             'author'       => isset($manifest['author']) ? (string)$manifest['author'] : $r['owner']['login'],
             'homepage'     => $r['html_url'],
+            'private'      => !empty($r['private']),
             'image'        => $image,
             // ripiego se l'immagine del manifest non si carica nel browser
             'avatar'       => isset($r['owner']['avatar_url']) ? (string)$r['owner']['avatar_url'] : '',
