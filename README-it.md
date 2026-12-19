@@ -29,7 +29,7 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
 - **In evidenza**: chi pubblica un catalogo può mettere in evidenza alcuni extras (nuovi o particolarmente
   interessanti) con `"featured": true`; hanno una categoria dedicata e un'icona sulla scheda.
 - **Novità**: una categoria automatica con gli extras la cui ultima versione è uscita negli ultimi giorni (30 di
-  default).
+  default). Aprendola, l'elenco passa all'ordine dal più recente; uscendo torna l'ordinamento di prima.
 - **Aggiornamenti**: riconosce gli extras già installati e la loro versione, e raccoglie in una categoria quelli
   per cui esiste una versione più recente.
 - **Catalogo veloce**: si apre subito dalla cache e si aggiorna in secondo piano; rispetta i limiti dell'API GitHub

@@ -29,7 +29,7 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
 - **Featured**: catalog publishers can highlight extras (new or particularly interesting ones) with
   `"featured": true`; they get their own category and a badge on the card.
 - **New**: an automatic category with the extras whose latest version was released in the last days (30 by
-  default).
+  default). Opening it switches the list to newest first; the previous order comes back when you leave it.
 - **Updates**: recognizes installed extras and their version, and groups those with a newer version in a
   category.
 - **Fast catalog**: opens instantly from the cache and refreshes in the background; respects the GitHub API limits

@@ -46,6 +46,7 @@ var MyX = {
         // ricerca e ordinamento alti quanto i pulsanti della barra, con qualsiasi tema del manager
         $('#store_sort').val(MyX.sort).on('change', function () {
             MyX.sort = sorts.indexOf($(this).val()) >= 0 ? $(this).val() : 'name';
+            MyX.sortBeforeNew = null; // scelta esplicita: resta anche uscendo da Novità
             try { localStorage.setItem('myextras_sort', MyX.sort); } catch (e) {}
             MyX.renderList();
         });
@@ -84,6 +85,7 @@ var MyX = {
         $('.category_list').on('click', 'a', function () {
             MyX.closeModal();
             MyX.current = $(this).attr('data-id');
+            MyX.sortForCategory();
             $('.category_list li').removeClass('active');
             $(this).closest('li').addClass('active');
             MyX.renderList();
@@ -223,7 +225,7 @@ var MyX = {
             if (c.id === MyX.current) { exists = true; }
             html += MyX.fill(tpl, c);
         });
-        if (!exists) { MyX.current = 'all'; }
+        if (!exists) { MyX.current = 'all'; MyX.sortForCategory(); }
         $('.category_list').html('<ul>' + html + '</ul>');
         // categorie proprie di MyExtras: icona davanti al nome
         $('.category_list a[data-id="favorites"]').before('<i class="fa fa-star myx-cat-icon"></i> ');
@@ -615,6 +617,24 @@ var MyX = {
             });
         };
         next();
+    },
+
+    /**
+     * Novità: entrando l'ordinamento passa a "Data ↓" (ultima release in cima); uscendo torna quello di prima.
+     * Il cambio non viene salvato nel browser; se l'utente sceglie un altro ordinamento dentro Novità, resta quello.
+     */
+    sortForCategory: function () {
+        if (MyX.current === 'new') {
+            if (MyX.sortBeforeNew == null && MyX.sort !== 'date') {
+                MyX.sortBeforeNew = MyX.sort;
+                MyX.sort = 'date';
+                $('#store_sort').val('date');
+            }
+        } else if (MyX.sortBeforeNew != null) {
+            MyX.sort = MyX.sortBeforeNew;
+            MyX.sortBeforeNew = null;
+            $('#store_sort').val(MyX.sort);
+        }
     },
 
     /** Installazione: veloce di default; full = installer con opzioni (dalla finestra dei dettagli) */
