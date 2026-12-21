@@ -139,7 +139,9 @@ class MyExtrasGithubSource
                 continue;
             }
             $explicit = in_array(strtolower($entry['info']['full_name']), $explicitRepos, true);
-            $pkg = $this->buildPackage($entry['info'], $entry['needManifest'], $errors, $explicit);
+            $prevId = self::makeId($entry['info']['full_name']);
+            $pkg = $this->buildPackage($entry['info'], $entry['needManifest'], $errors, $explicit,
+                isset($previous[$prevId]) ? $previous[$prevId] : null);
             if ($pkg === null) {
                 $id = self::makeId($entry['info']['full_name']);
                 if (isset($previous[$id])) {
@@ -222,7 +224,7 @@ class MyExtrasGithubSource
     /**
      * @return array|false|null  array = pacchetto; false = da escludere; null = errore (usa cache)
      */
-    private function buildPackage(array $r, $needManifest, array &$errors, $explicit = false)
+    private function buildPackage(array $r, $needManifest, array &$errors, $explicit = false, $prev = null)
     {
         $full = $r['full_name'];
         $branch = isset($r['default_branch']) ? $r['default_branch'] : 'main';
@@ -336,15 +338,41 @@ class MyExtrasGithubSource
         if ($image === '' && isset($r['owner']['avatar_url'])) {
             $image = $r['owner']['avatar_url'];
         }
+        $title = isset($manifest['name']) ? (string)$manifest['name'] : $r['name'];
+        $nameInEvo = self::nameInEvo($manifest, $title);
+        $elementType = (isset($manifest['element_type']) && ($et = self::normalizeType($manifest['element_type'])) !== 'other') ? $et : '';
+
+        // senza "type" nel manifest (o senza manifest): tipo e nome ricavati dai .tpl del repository, per riconoscere
+        // l'extra installato e i suoi aggiornamenti. Si rifà solo quando il repository riceve nuovi commit.
+        $detect = null;
+        if (empty($manifest['type']) && $typeLabel === '') {
+            $detect = $this->detectElements($r, $prev);
+            if ($detect && !empty($detect['main'])) {
+                if (count($detect['types']) === 1 || !empty($detect['main']['named'])) {
+                    // tutti dello stesso tipo (DocLister: 14 snippet), oppure l'elemento con il nome del repository
+                    // decide il tipo (FormLister: snippet + plugin di aiuto → snippet)
+                    $type = $detect['main']['type'];
+                } else {
+                    $type = 'bundle';
+                    if ($elementType === '') {
+                        $elementType = $detect['main']['type'];
+                    }
+                }
+                if (empty($manifest['name_in_evo']) && empty($manifest['name_in_modx'])) {
+                    $nameInEvo = $detect['main']['name'];
+                }
+            }
+        }
 
         return array(
             'id'           => self::makeId($full),
             'source'       => 'github:' . $full,
-            'title'        => isset($manifest['name']) ? (string)$manifest['name'] : $r['name'],
+            'title'        => $title,
             'description'  => isset($manifest['description']) ? (string)$manifest['description'] : (string)$r['description'],
             'type'         => $type,
-            'name_in_evo'  => self::nameInEvo($manifest, isset($manifest['name']) ? (string)$manifest['name'] : $r['name']),
-            'element_type' => (isset($manifest['element_type']) && ($et = self::normalizeType($manifest['element_type'])) !== 'other') ? $et : '',
+            'name_in_evo'  => $nameInEvo,
+            'element_type' => $elementType,
+            'detect'       => $detect,   // risultato dell'analisi dei .tpl (riusato finché il repository non cambia)
             'category'     => !empty($manifest['category']) ? (string)$manifest['category'] : $typeLabel,
             'author'       => isset($manifest['author']) ? (string)$manifest['author'] : $r['owner']['login'],
             'homepage'     => $r['html_url'],
@@ -373,6 +401,97 @@ class MyExtrasGithubSource
     }
 
     /** "name_in_evo" (nuovo) oppure "name_in_modx" (formato dello Store originale) */
+    /**
+     * Elementi del pacchetto dai .tpl in install/assets/<tipo>/ del branch principale.
+     * 1 richiesta API (git/trees) + 1 lettura da raw (fuori dal limite) del .tpl principale; risultato riusato dal
+     * catalogo precedente finché "pushed_at" del repository non cambia.
+     * @return array|null  ['pushed_at', 'count', 'types' => [...], 'main' => ['type', 'name']] o null
+     */
+    private function detectElements(array $r, $prev)
+    {
+        $pushed = isset($r['pushed_at']) ? (string)$r['pushed_at'] : '';
+        if ($pushed !== '' && is_array($prev) && !empty($prev['detect']) && isset($prev['detect']['pushed_at'])
+            && $prev['detect']['pushed_at'] === $pushed && isset($prev['detect']['v']) && $prev['detect']['v'] === self::DETECT_V) {
+            return $prev['detect'];
+        }
+        $full = $r['full_name'];
+        $branch = isset($r['default_branch']) ? $r['default_branch'] : 'main';
+        $tree = $this->http->getJson(self::$api . '/repos/' . $this->path($full) . '/git/trees/' . rawurlencode($branch) . '?recursive=1');
+        if (!is_array($tree) || !isset($tree['tree']) || !is_array($tree['tree'])) {
+            return null; // limite, errore o repository vuoto: resta "Altro", nessun avviso
+        }
+        $folders = array('snippets' => 'snippet', 'plugins' => 'plugin', 'modules' => 'module', 'chunks' => 'chunk',
+            'templates' => 'template', 'tvs' => 'tv');
+        $found = array();
+        foreach ($tree['tree'] as $f) {
+            if (!isset($f['path'], $f['type']) || $f['type'] !== 'blob'
+                || !preg_match('#^install/assets/(snippets|plugins|modules|chunks|templates|tvs)/(.+)\.tpl$#i', $f['path'], $m)) {
+                continue;
+            }
+            $found[] = array('type' => $folders[strtolower($m[1])], 'path' => $f['path'],
+                'file' => preg_replace('#^.*/#', '', $m[2]));
+        }
+        $out = array('v' => self::DETECT_V, 'pushed_at' => $pushed, 'count' => count($found), 'types' => array(), 'main' => null);
+        if (!$found) {
+            return $out;
+        }
+        foreach ($found as $e) {
+            $out['types'][$e['type']] = true;
+        }
+        $out['types'] = array_keys($out['types']);
+        // elemento principale: quello con il nome del repository, altrimenti per tipo (module > plugin > snippet > ...)
+        // nome del file senza prefisso del tipo ("snippet.eFilter.tpl", "plugin-x") né estensioni doppie (".tpl.tpl")
+        $norm = function ($s) {
+            $s = strtolower($s);
+            $s = preg_replace('/(\.tpl)+$/', '', $s);
+            $s = preg_replace('/^(snippet|plugin|module|chunk|template|tpl|tv)[._-]/', '', $s);
+            return preg_replace('/[^a-z0-9]/', '', $s);
+        };
+        $prio = array('module' => 0, 'plugin' => 1, 'snippet' => 2, 'template' => 3, 'chunk' => 4, 'tv' => 5);
+        usort($found, function ($a, $b) use ($norm, $prio, $r) {
+            $ma = $norm($a['file']) === $norm($r['name']) ? 0 : 1;
+            $mb = $norm($b['file']) === $norm($r['name']) ? 0 : 1;
+            if ($ma !== $mb) {
+                return $ma - $mb;
+            }
+            return $prio[$a['type']] - $prio[$b['type']] ?: strcmp($a['path'], $b['path']);
+        });
+        $main = $found[0];
+        $name = $this->tplName($r, $branch, $main['path']);
+        $out['main'] = array('type' => $main['type'], 'name' => $name !== '' ? $name : $main['file'],
+            'named' => $norm($main['file']) === $norm($r['name'])); // ha il nome del repository
+        return $out;
+    }
+
+    /** Nome dell'elemento dal docblock del .tpl: "@name", altrimenti la prima riga " * Nome" */
+    private function tplName(array $r, $branch, $path)
+    {
+        $full = $r['full_name'];
+        $enc = implode('/', array_map('rawurlencode', explode('/', $path)));
+        if (!empty($r['private'])) {
+            $body = $this->http->get(self::$api . '/repos/' . $this->path($full) . '/contents/' . $enc
+                . '?ref=' . rawurlencode($branch), 'application/vnd.github.raw');
+        } else {
+            $body = $this->http->get(self::$raw . '/' . $this->path($full) . '/' . rawurlencode($branch) . '/' . $enc, 'text/plain');
+        }
+        return $body === null ? '' : self::docblockName($body);
+    }
+
+    public static function docblockName($text)
+    {
+        $head = substr((string)$text, 0, 4000);
+        if (preg_match('/@name\s+(\S[^\r\n]*)/', $head, $m)) {
+            return trim($m[1]);
+        }
+        if (preg_match('#/\*\*\s*[\r\n]+\s*\*\s*([^\r\n@*][^\r\n]*)#', $head, $m)) {
+            return trim($m[1]);
+        }
+        return '';
+    }
+
+    /** Versione del formato di "detect": se cambia, le analisi salvate nel catalogo vengono rifatte */
+    const DETECT_V = 2;
+
     public static function nameInEvo(array $m, $default)
     {
         if (!empty($m['name_in_evo'])) {

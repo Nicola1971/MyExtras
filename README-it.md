@@ -133,7 +133,7 @@ install/assets/modules/myextras.tpl   ← letto dall'installer (docblock @name, 
 | Campo | Significato |
 |---|---|
 | `name` | Nome mostrato nello store. Se manca: il nome del repository |
-| `type` | Tipo di elemento: `snippet`, `chunk`, `plugin`, `module`, `template`, `tv`, oppure `bundle` per un pacchetto con più tipi di elementi (`package`, usato fino alla 1.6.0, resta accettato). Se manca, l'extra compare come **Altro**. Tutti i tipi usano l'installazione veloce; l'installer con opzioni si apre dalla finestra dei dettagli (vedi *Installa con opzioni*). Maiuscole e plurali sono ignorati (`Plugins` = `plugin`); qualsiasi altro valore (es. `Widgets`) rende l'extra **Altro** e, se non ha una `category`, diventa la sua categoria |
+| `type` | Tipo di elemento: `snippet`, `chunk`, `plugin`, `module`, `template`, `tv`, oppure `bundle` per un pacchetto con più tipi di elementi (`package`, usato fino alla 1.6.0, resta accettato). Se manca (o manca il manifest), MyExtras legge i file `.tpl` in `install/assets/…` del branch principale: l'elemento con il nome del repository dà tipo, nome e versione installata (es. FormLister, uno snippet con un plugin di aiuto, è uno snippet); se non c'è, elementi di un solo tipo danno quel tipo, ed elementi di tipi diversi fanno un `bundle` il cui elemento principale si sceglie nell'ordine module > plugin > snippet > template > chunk > tv. Senza file `.tpl` l'extra compare come **Altro**. Tutti i tipi usano l'installazione veloce; l'installer con opzioni si apre dalla finestra dei dettagli (vedi *Installa con opzioni*). Maiuscole e plurali sono ignorati (`Plugins` = `plugin`); qualsiasi altro valore (es. `Widgets`) rende l'extra **Altro** e, se non ha una `category`, diventa la sua categoria |
 | `name_in_evo` | Nome esatto dell'elemento nel manager, usato per riconoscere se l'extra è installato, con quale versione, e se c'è un aggiornamento. Se manca: `name`. È accettato anche `name_in_modx`, il nome usato dallo Store originale |
 | `category` | Categoria d'uso, testo libero: è il gruppo in cui l'extra compare nella colonna delle categorie. Per esempio le categorie di Extras: *Widgets*, *Resources*, *Users*, *Commerce*, *Gallery*, *Manager*, *Core*… Se manca, l'extra viene raggruppato per tipo (Snippet, Plugin, Moduli, Bundle, Altro) |
 | `description` | Descrizione breve. Se manca: la descrizione del repository su GitHub |
@@ -203,8 +203,9 @@ copia dei file personalizzati prima di aggiornare.
 
 Senza token GitHub concede **60 richieste API all'ora** per indirizzo IP. Ogni aggiornamento del catalogo ne usa
 1 per l'elenco dei repository più 1–2 per repository (release, e tag se non ci sono release): con 20–30 repository
-il limite si esaurisce in uno o due aggiornamenti. I manifest `evo-extra.json` e i download degli ZIP pubblici non
-contano nel limite.
+il limite si esaurisce in uno o due aggiornamenti. I repository senza `type` nel manifest usano una richiesta in più
+per leggere l'elenco dei file, solo la prima volta e dopo nuovi commit. I manifest `evo-extra.json`, i file `.tpl` e i
+download degli ZIP pubblici non contano nel limite.
 
 Quando GitHub segnala il limite, il modulo smette subito di interrogare l'API, mostra il catalogo in cache e
 indica tra quanti minuti riproverà; fino ad allora anche "Aggiorna catalogo" usa la cache.

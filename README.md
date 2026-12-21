@@ -131,7 +131,7 @@ install/assets/modules/myextras.tpl   ← read by the installer (docblock @name,
 | Field | Meaning |
 |---|---|
 | `name` | Name shown in the store. If missing: the repository name |
-| `type` | Element type: `snippet`, `chunk`, `plugin`, `module`, `template`, `tv`, or `bundle` for a package with several element types (`package`, used up to 1.6.0, is still accepted). If missing, the extra is listed as **Other**. All types use the fast installation; the installer with options is available from the details window (see *Install with options*). Case and plural are ignored (`Plugins` = `plugin`); any other value (e.g. `Widgets`) makes the extra **Other** and, if it has no `category`, is used as its category |
+| `type` | Element type: `snippet`, `chunk`, `plugin`, `module`, `template`, `tv`, or `bundle` for a package with several element types (`package`, used up to 1.6.0, is still accepted). If missing (or there is no manifest), MyExtras reads the `.tpl` files in `install/assets/…` of the default branch: the element named like the repository gives type, name and installed version (e.g. FormLister, a snippet plus a helper plugin, is a snippet); if there is none, elements of one type give that type, and elements of different types make a `bundle` whose main element is chosen in the order module > plugin > snippet > template > chunk > tv. Without `.tpl` files the extra is listed as **Other**. All types use the fast installation; the installer with options is available from the details window (see *Install with options*). Case and plural are ignored (`Plugins` = `plugin`); any other value (e.g. `Widgets`) makes the extra **Other** and, if it has no `category`, is used as its category |
 | `name_in_evo` | Exact name of the element in the manager, used to detect whether the extra is installed, which version, and whether there is an update. If missing: `name`. `name_in_modx`, the name used by the original Store, is accepted too |
 | `category` | Usage category, free text: the group the extra appears in, in the categories column. For example the Extras categories: *Widgets*, *Resources*, *Users*, *Commerce*, *Gallery*, *Manager*, *Core*… If missing, the extra is grouped by type (Snippets, Plugins, Modules, Bundles, Other) |
 | `description` | Short description. If missing: the repository description on GitHub |
@@ -201,8 +201,9 @@ copy of any customized file there before updating.
 
 Without a token, GitHub allows **60 API requests per hour** per IP address. Each catalog refresh uses 1 for the
 list of repositories plus 1–2 per repository (releases, and tags when there are no releases): with 20–30
-repositories the limit runs out in one or two refreshes. `evo-extra.json` manifests and downloads of public ZIP
-files do not count toward the limit.
+repositories the limit runs out in one or two refreshes. Repositories without `type` in the manifest use one more
+request to read the list of files, only the first time and after new commits. `evo-extra.json` manifests, `.tpl`
+files and downloads of public ZIP files do not count toward the limit.
 
 When GitHub reports the limit, the module stops calling the API immediately, shows the cached catalog and says
 in how many minutes it will try again; until then "Refresh catalog" also uses the cache.

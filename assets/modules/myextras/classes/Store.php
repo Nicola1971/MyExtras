@@ -203,6 +203,9 @@ class MyExtras
 
     private function actionApi()
     {
+        // il catalogo non scrive mai in sessione: liberarla subito, in tutti i casi (anche alla prima apertura,
+        // quando la cache non c'è ancora e il catalogo si costruisce in questa richiesta)
+        $this->releaseSession();
         $refresh = !empty($_REQUEST['refresh']);       // pulsante "Aggiorna catalogo": sempre dalla rete
         $background = !empty($_REQUEST['background']); // aggiornamento in secondo piano chiesto dal browser
         $mode = $this->cfg['auto_refresh'];
@@ -210,10 +213,8 @@ class MyExtras
             if (!$this->checkToken()) {
                 $this->json(array('result' => false, 'error' => $this->lang['error_token']));
             }
-            $this->releaseSession();
             $data = $this->catalog->load(true);
         } elseif ($background || $mode === 'auto') {
-            $this->releaseSession();
             $data = $this->catalog->load(false);       // aggiorna solo se la cache è scaduta
         } else {
             $data = $this->catalog->peek();           // background/manual: risposta immediata dalla cache
