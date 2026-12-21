@@ -189,6 +189,18 @@ class MyExtras
         echo $tpl;
     }
 
+    /**
+     * Libera la sessione PHP prima delle operazioni lunghe (catalogo, README): finché una richiesta tiene aperta la
+     * sessione, PHP fa attendere tutte le altre dello stesso utente, comprese le altre schede del manager.
+     * $_SESSION resta leggibile; le richieste che devono scriverci (anteprima di disinstallazione) non la chiudono.
+     */
+    private function releaseSession()
+    {
+        if (function_exists('session_status') && session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+    }
+
     private function actionApi()
     {
         $refresh = !empty($_REQUEST['refresh']);       // pulsante "Aggiorna catalogo": sempre dalla rete
@@ -198,8 +210,10 @@ class MyExtras
             if (!$this->checkToken()) {
                 $this->json(array('result' => false, 'error' => $this->lang['error_token']));
             }
+            $this->releaseSession();
             $data = $this->catalog->load(true);
         } elseif ($background || $mode === 'auto') {
+            $this->releaseSession();
             $data = $this->catalog->load(false);       // aggiorna solo se la cache è scaduta
         } else {
             $data = $this->catalog->peek();           // background/manual: risposta immediata dalla cache
@@ -418,6 +432,7 @@ class MyExtras
         if (!$pkg || (!empty($pkg['private']) && $this->hidePrivate())) {
             $this->json(array('result' => false, 'error' => $this->lang['error_not_in_catalog']));
         }
+        $this->releaseSession(); // il README può richiedere qualche secondo
         $urls = array();
         if (strpos($pkg['source'], 'github:') === 0) {
             $repo = substr($pkg['source'], 7);

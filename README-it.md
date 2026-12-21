@@ -268,6 +268,9 @@ La protezione vale solo se il ruolo del cliente non può modificare i moduli: ne
 modulo* e togli *Modifica modulo*, altrimenti il cliente può cambiare la configurazione (e leggere il token GitHub).
 Per limitare anche gli extras installabili, imposta solo le tue fonti (il tuo utente GitHub, il tuo catalogo JSON).
 
+Su Evolution 3.5 puoi anche scegliere quali ruoli possono eseguire MyExtras (ruolo → scheda *Moduli*): Evo decide chi
+apre il modulo, questi parametri decidono cosa può fare ciascun utente al suo interno.
+
 ## Sicurezza (differenze dall'originale)
 
 - Il browser invia solo **id pacchetto e versione**: l'URL dello ZIP è ricavato sul server dal catalogo.

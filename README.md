@@ -265,6 +265,9 @@ This only protects the module if the client's role cannot edit modules: in the E
 module* and remove *Edit module*, otherwise the client can change the configuration (and read the GitHub token).
 To restrict the extras that can be installed, also set only your own sources (your GitHub user, your JSON catalog).
 
+On Evolution 3.5 you can also choose which roles can run MyExtras (role → *Modules* tab): Evo decides who opens the
+module, these parameters decide what each user can do inside it.
+
 ## Security (differences from the original)
 
 - The browser only sends **package id and version**: the ZIP URL is taken from the catalog on the server.
