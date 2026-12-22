@@ -131,3 +131,4 @@ $_Lang['install_options'] = 'Install with options';
 $_Lang['install_options_hint'] = 'Opens the full installer: shows the elements of the package and lets you choose which ones to install';
 $_Lang['readonly_notice'] = 'Read-only';
 $_Lang['error_not_allowed'] = 'You are not allowed to install, update or uninstall extras: ask the site administrator.';
+$_Lang['uncategorized'] = 'Uncategorized';

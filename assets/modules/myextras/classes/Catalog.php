@@ -259,8 +259,15 @@ class MyExtrasCatalog
                 $current = (string)$installed[$map[$checkType]][$p['name_in_evo']];
                 $state = ($current !== '' && version_compare($current, $latest, '<')) ? 'pack_update' : 'pack_reinstall';
             }
-            $catTitle = $p['category'] !== '' ? $p['category'] : $this->typeLabel($p['type'], $lang);
-            $catId = 'c-' . substr(md5(mb_strtolower($catTitle, 'UTF-8')), 0, 8);
+            // senza categoria: "Uncategorized", non il tipo (il tipo ha il suo filtro; categoria e filtro davano
+            // conteggi diversi con lo stesso nome, es. "Modules")
+            if ($p['category'] !== '') {
+                $catTitle = $p['category'];
+                $catId = 'c-' . substr(md5(mb_strtolower($catTitle, 'UTF-8')), 0, 8);
+            } else {
+                $catTitle = isset($lang['uncategorized']) ? $lang['uncategorized'] : 'Uncategorized';
+                $catId = 'uncategorized';
+            }
             if (!isset($cats[$catId])) {
                 $cats[$catId] = array('id' => $catId, 'title' => $catTitle, 'count' => 0);
             }
@@ -300,6 +307,10 @@ class MyExtrasCatalog
             );
         }
         uasort($cats, function ($a, $b) {
+            // "Uncategorized" sempre in fondo
+            if (($a['id'] === 'uncategorized') !== ($b['id'] === 'uncategorized')) {
+                return $a['id'] === 'uncategorized' ? 1 : -1;
+            }
             return strcasecmp($a['title'], $b['title']);
         });
         $updates = 0;

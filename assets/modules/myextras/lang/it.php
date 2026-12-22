@@ -131,3 +131,4 @@ $_Lang['install_options'] = 'Installa con opzioni';
 $_Lang['install_options_hint'] = 'Apre l\'installer completo: mostra gli elementi del pacchetto e permette di scegliere quali installare';
 $_Lang['readonly_notice'] = 'Sola lettura';
 $_Lang['error_not_allowed'] = 'Non sei autorizzato a installare, aggiornare o disinstallare extras: chiedi all\'amministratore del sito.';
+$_Lang['uncategorized'] = 'Senza categoria';

@@ -126,3 +126,4 @@ $_Lang['install_options'] = 'Mit Optionen installieren';
 $_Lang['install_options_hint'] = 'Öffnet den vollständigen Installer: zeigt die Elemente des Pakets und lässt auswählen, welche installiert werden';
 $_Lang['readonly_notice'] = 'Nur Lesen';
 $_Lang['error_not_allowed'] = 'Du darfst keine Extras installieren, aktualisieren oder deinstallieren: Wende dich an den Administrator der Website.';
+$_Lang['uncategorized'] = 'Ohne Kategorie';
