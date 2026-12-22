@@ -127,3 +127,7 @@ $_Lang['install_options_hint'] = 'Abre el instalador completo: muestra los eleme
 $_Lang['readonly_notice'] = 'Solo lectura';
 $_Lang['error_not_allowed'] = 'No tienes permiso para instalar, actualizar o desinstalar extras: pregunta al administrador del sitio.';
 $_Lang['uncategorized'] = 'Sin categoría';
+$_Lang['widget_type'] = 'Tipo';
+$_Lang['widget_new_version'] = 'Nueva versión';
+$_Lang['widget_none'] = 'Todos los extras están actualizados.';
+$_Lang['widget_open'] = 'Abrir MyExtras';

@@ -32,6 +32,8 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
   default). Aprendola, l'elenco passa all'ordine dal più recente; uscendo torna l'ordinamento di prima.
 - **Aggiornamenti**: riconosce gli extras già installati e la loro versione, e raccoglie in una categoria quelli
   per cui esiste una versione più recente.
+- **Widget nella dashboard** (facoltativo): elenca gli extras da aggiornare nella pagina iniziale del manager, con un link al modulo
+  ([dettagli](#widget-della-dashboard)).
 - **Catalogo veloce**: si apre subito dalla cache e si aggiorna in secondo piano; rispetta i limiti dell'API GitHub
   ([dettagli](#limite-di-richieste-github-e-token)).
 - **Ricerca, ordinamento e filtri**: ordinamento per nome o per data dell'ultima release, nei due sensi, filtro per tipo di
@@ -81,7 +83,7 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
 | GitHub topic that marks favorites | evo-extra-fav | Topic GitHub che rende preferito un repository |
 | Catalog cache lifetime | 3600 | Secondi di validità della cache del catalogo (il pulsante "Aggiorna catalogo" la ignora) |
 | Cache lifetime after errors | 300 | Se l'ultimo aggiornamento ha avuto errori, la cache vale solo questi secondi |
-| Write installs to the system log | yes | `yes` = le installazioni riuscite vengono scritte nel registro di sistema di Evo. Gli errori di installazione vengono registrati sempre |
+| Write installs to the system log | no | `yes` = le installazioni riuscite vengono scritte nel registro di sistema di Evo. Gli errori di installazione vengono registrati sempre |
 | Missing image | type | Immagine degli extras che non ne hanno una (o la cui immagine non si carica): `type` = immagine predefinita del tipo di elemento (snippet, plugin, modulo…), `avatar` = avatar del proprietario GitHub |
 | Versions shown per package | 10 | Versioni mostrate per pacchetto nella tendina |
 | Package folders copied to the site | assets | Cartelle del pacchetto copiate nella root del sito; accetta anche sottocartelle (vedi *Patch del core e temi del manager*) |
@@ -252,6 +254,32 @@ assoluto. Le versioni con un `file` senza dominio o senza percorso (es. `""` o `
 vengono ignorate, così come i valori di `image` e `homepage` senza percorso (es. solo l'indirizzo del sito): la scheda
 resta senza immagine / senza link.
 
+## Widget della dashboard
+
+Il pacchetto installa anche il plugin **MyExtrasWidget**, **disattivato di default**: per usarlo attivalo in Elementi >
+Plugin. Mostra nella dashboard del manager gli extras con
+aggiornamenti disponibili: nome, tipo, versione installata e nuova, data della release. **Apri MyExtras** apre il modulo
+sulla categoria *Aggiornamenti disponibili*. Se è tutto aggiornato, il widget non compare.
+
+La dashboard non aspetta mai GitHub: il widget legge il catalogo in cache e, se ha più di 12 ore, il browser lo aggiorna
+in secondo piano. Con *Catalog refresh on open* su `manual` non lo fa mai.
+
+Di default lo vedono solo gli amministratori; si cambia con *Show widget for*. In ogni caso l'utente deve poter eseguire
+il modulo e aggiornare gli extras (*Users who can install and uninstall*). L'icona dell'ingranaggio nel titolo apre
+queste impostazioni.
+
+| Parametro (scheda Configurazione del plugin) | Default | Descrizione |
+|---|---|---|
+| Show widget for | AdminOnly | `All` tutti, `AdminOnly` solo amministratori, `AdminExcluded` tutti tranne gli amministratori, `ThisRoleOnly` un ruolo, `ThisUserOnly` un utente |
+| Run only for this role (role id) | | Con `ThisRoleOnly`: l'id del ruolo |
+| Run only for this user (username) | | Con `ThisUserOnly`: il nome utente del manager |
+| Widget width (columns) | 6 | `12` larghezza intera, `6` metà, `4` un terzo, `3` un quarto |
+| Widget sort order (menuindex) | 0 | Posizione tra i widget della dashboard: il numero più basso viene prima |
+| Show the widget when there are no updates | no | `yes` = sempre visibile, con "Tutti gli extras sono aggiornati" |
+| Check for updates from the dashboard every N hours (0: never) | 12 | Età minima del catalogo prima che la dashboard lo aggiorni. `0` = il catalogo si aggiorna solo dal modulo |
+
+Gli aggiornamenti di MyExtras non cambiano lo stato del plugin: attivo o disattivato, resta come l'hai lasciato.
+
 ## Siti dei clienti (utenti in sola lettura)
 
 Per lasciare MyExtras sul sito di un cliente, per gli aggiornamenti dei tuoi extras, senza che il cliente possa
@@ -282,7 +310,7 @@ apre il modulo, questi parametri decidono cosa può fare ciascun utente al suo i
 - Protezione "zip slip" (percorsi con `..` o assoluti rifiutati).
 - Nel sito vengono copiate solo le cartelle in **Package folders copied to the site**: `.github/`, `docs/`, `src/`… restano fuori, a meno che **Allow packages to install outside the allowed folders** sia attivo.
 - Il token GitHub viene inviato solo a `api.github.com` e `raw.githubusercontent.com`.
-- Ogni installazione e disinstallazione viene registrata nel registro eventi del sistema (gli errori sempre, le operazioni riuscite se *Write installs to the system log* è attivo).
+- Ogni installazione e disinstallazione viene registrata nel registro eventi del sistema (gli errori sempre, le operazioni riuscite solo se *Write installs to the system log* è attivo).
 
 Resta vero che installare un extra significa eseguire codice PHP sul sito: includi solo sorgenti di cui ti fidi.
 Il token è salvato in chiaro nelle proprietà del modulo: usa un token *fine-grained* in sola lettura.

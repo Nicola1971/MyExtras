@@ -127,3 +127,7 @@ $_Lang['install_options_hint'] = 'Открывает полный установ
 $_Lang['readonly_notice'] = 'Только чтение';
 $_Lang['error_not_allowed'] = 'У вас нет прав на установку, обновление или удаление дополнений: обратитесь к администратору сайта.';
 $_Lang['uncategorized'] = 'Без категории';
+$_Lang['widget_type'] = 'Тип';
+$_Lang['widget_new_version'] = 'Новая версия';
+$_Lang['widget_none'] = 'Все дополнения обновлены.';
+$_Lang['widget_open'] = 'Открыть MyExtras';

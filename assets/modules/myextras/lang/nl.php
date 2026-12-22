@@ -127,3 +127,7 @@ $_Lang['install_options_hint'] = 'Opent het volledige installatieprogramma: toon
 $_Lang['readonly_notice'] = 'Alleen lezen';
 $_Lang['error_not_allowed'] = 'Je mag geen extras installeren, bijwerken of verwijderen: vraag het aan de beheerder van de site.';
 $_Lang['uncategorized'] = 'Zonder categorie';
+$_Lang['widget_type'] = 'Type';
+$_Lang['widget_new_version'] = 'Nieuwe versie';
+$_Lang['widget_none'] = 'Alle extras zijn up-to-date.';
+$_Lang['widget_open'] = 'MyExtras openen';

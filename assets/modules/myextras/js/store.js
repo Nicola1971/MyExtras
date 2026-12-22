@@ -111,6 +111,8 @@ var MyX = {
         $('#store_refresh').on('click', function () { MyX.load(true); });
         $('#myx_fav_install').on('click', function () { MyX.installFavorites(); });
         MyX.initUpload();
+        // dal widget della dashboard: modulo aperto sulla categoria "Aggiornamenti disponibili"
+        if (/[?&]myx_cat=updates(&|#|$)/.test(location.search)) { MyX.current = 'updates'; }
         MyX.load(false);
     },
 

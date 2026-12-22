@@ -32,6 +32,8 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
   default). Opening it switches the list to newest first; the previous order comes back when you leave it.
 - **Updates**: recognizes installed extras and their version, and groups those with a newer version in a
   category.
+- **Dashboard widget** (optional): lists the extras to update on the manager home page, with a link to the module
+  ([details](#dashboard-widget)).
 - **Fast catalog**: opens instantly from the cache and refreshes in the background; respects the GitHub API limits
   ([details](#github-rate-limit-and-token)).
 - **Search, sorting and filters**: sort by name or by date of the latest release, in both directions, filter by element type
@@ -79,7 +81,7 @@ On Evolution 3.x MyExtras installs legacy extras only: see [Evolution 3.x](#evol
 | GitHub topic that marks favorites | evo-extra-fav | GitHub topic that makes a repository a favorite |
 | Catalog cache lifetime | 3600 | Seconds the catalog cache is valid (the "Refresh catalog" button ignores it) |
 | Cache lifetime after errors | 300 | If the last refresh had errors, the cache is only valid for these seconds |
-| Write installs to the system log | yes | `yes` = successful installations are written to the Evo system log. Installation errors are always logged |
+| Write installs to the system log | no | `yes` = successful installations are written to the Evo system log. Installation errors are always logged |
 | Missing image | type | Image of the extras without one (or whose image cannot be loaded): `type` = default image of the element type (snippet, plugin, module…), `avatar` = avatar of the GitHub owner |
 | Versions shown per package | 10 | Versions shown per package in the drop-down |
 | Package folders copied to the site | assets | Package folders copied to the site root; subfolders are accepted too (see *Core patches and manager themes*) |
@@ -250,6 +252,31 @@ In remote catalogs `file` can be relative to the catalog URL; in local catalogs 
 has no domain or no path (e.g. `""` or `"https://"`, typical of an empty field) are ignored, and so are `image` and
 `homepage` values without a path (e.g. just the site address): the card then shows no image / no link.
 
+## Dashboard widget
+
+The package also installs the **MyExtrasWidget** plugin, **disabled by default**: enable it in Elements > Plugins to
+use it. It shows the extras with available updates on the manager
+dashboard: name, type, installed and new version, release date. **Open MyExtras** opens the module on the *Updates
+available* category. When everything is up to date the widget is not shown.
+
+The dashboard never waits for GitHub: the widget reads the cached catalog and, if it is older than 12 hours, the browser
+refreshes it in the background. With *Catalog refresh on open* set to `manual` it never does.
+
+By default only administrators see it; *Show widget for* changes that. In any case the user must be able to run the
+module and update extras (*Users who can install and uninstall*). The cog icon in the title opens these settings.
+
+| Parameter (plugin Configuration tab) | Default | Description |
+|---|---|---|
+| Show widget for | AdminOnly | `All`, `AdminOnly`, `AdminExcluded`, `ThisRoleOnly`, `ThisUserOnly` |
+| Run only for this role (role id) | | With `ThisRoleOnly`: the id of the role |
+| Run only for this user (username) | | With `ThisUserOnly`: the manager username |
+| Widget width (columns) | 6 | `12` full width, `6` half, `4` a third, `3` a quarter |
+| Widget sort order (menuindex) | 0 | Position among the dashboard widgets: the lowest number comes first |
+| Show the widget when there are no updates | no | `yes` = always shown, with "All extras are up to date" |
+| Check for updates from the dashboard every N hours (0: never) | 12 | Minimum age of the catalog before the dashboard refreshes it. `0` = the catalog is refreshed only by the module |
+
+Updating MyExtras does not change the state of the plugin: enabled or disabled, it stays as you left it.
+
 ## Client sites (read-only users)
 
 To leave MyExtras on a client's site, for the updates of your extras, without letting the client install or
@@ -280,7 +307,7 @@ module, these parameters decide what each user can do inside it.
 - Only the folders in **Package folders copied to the site** are copied to the site: `.github/`, `docs/`,
   `src/`… stay out, unless **Allow packages to install outside the allowed folders** is on.
 - The GitHub token is only sent to `api.github.com` and `raw.githubusercontent.com`.
-- Every installation and uninstallation is recorded in the system event log (errors always, successful operations unless *Write installs to the system log* is off).
+- Every installation and uninstallation is recorded in the system event log (errors always, successful operations only if *Write installs to the system log* is on).
 
 Installing an extra still means running PHP code on the site: only add sources you trust.
 The token is stored in plain text in the module properties: use a read-only *fine-grained* token.

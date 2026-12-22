@@ -127,3 +127,7 @@ $_Lang['install_options_hint'] = 'Öffnet den vollständigen Installer: zeigt di
 $_Lang['readonly_notice'] = 'Nur Lesen';
 $_Lang['error_not_allowed'] = 'Du darfst keine Extras installieren, aktualisieren oder deinstallieren: Wende dich an den Administrator der Website.';
 $_Lang['uncategorized'] = 'Ohne Kategorie';
+$_Lang['widget_type'] = 'Typ';
+$_Lang['widget_new_version'] = 'Neue Version';
+$_Lang['widget_none'] = 'Alle Extras sind aktuell.';
+$_Lang['widget_open'] = 'MyExtras öffnen';

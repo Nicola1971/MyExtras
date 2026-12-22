@@ -63,7 +63,7 @@ class MyExtras
             'json_sources'     => $list('json_sources'),
             'cache_ttl'        => $int('cache_ttl', 3600),
             'error_ttl'        => max(60, $int('error_ttl', 300)),
-            'install_log'      => $bool('install_log', true),
+            'install_log'      => $bool('install_log', false),
             'new_days'         => max(0, $int('new_days', 30)),
             'max_versions'     => $int('max_versions', 10),
             // extra senza immagine: immagine predefinita del tipo (type) o avatar del proprietario GitHub (avatar)
@@ -145,6 +145,9 @@ class MyExtras
                 break;
             case 'readme':
                 $this->actionReadme();
+                break;
+            case 'widget':
+                $this->actionWidget();
                 break;
             default:
                 $this->actionView();
@@ -237,6 +240,82 @@ class MyExtras
         }
         $out['updated'] = $this->formatDate((int)$out['updated'], true);
         $this->json($out);
+    }
+
+    /**
+     * Widget della dashboard (plugin MyExtrasWidget, widget.php): aggiornamenti disponibili, letti solo dal catalogo
+     * in cache, quindi senza richieste di rete.
+     * @return array|null null = niente widget (utente che non può aggiornare);
+     *                    'count' => numero di aggiornamenti, 'html' => contenuto, 'updated' => timestamp del catalogo
+     *                    (0 = nessun catalogo in cache), 'can_check' => il catalogo può essere aggiornato in secondo piano
+     */
+    public function widget()
+    {
+        if (!$this->canManage()) {
+            return null;
+        }
+        $data = $this->catalog->peek();
+        $out = array('count' => 0, 'html' => '', 'updated' => $data ? (int)$data['updated'] : 0,
+            // "manual": il catalogo si aggiorna solo con il pulsante; con il limite API attivo sarebbe inutile
+            'can_check' => $this->cfg['auto_refresh'] !== 'manual' && (!$data || empty($data['limited_until']) || (int)$data['limited_until'] <= time()));
+        return $data ? array_merge($out, $this->widgetContent($data)) : $out;
+    }
+
+    /** Aggiornamento del catalogo in secondo piano chiesto dal widget: risponde con il contenuto aggiornato */
+    private function actionWidget()
+    {
+        $this->releaseSession();
+        if (!$this->canManage()) {
+            $this->json(array('result' => false));
+        }
+        $data = $this->catalog->load(false); // aggiorna solo se la cache è scaduta
+        $this->json(array_merge(array('result' => true), $this->widgetContent($data)));
+    }
+
+    private function widgetContent(array $data)
+    {
+        if ($this->hidePrivate()) {
+            $data['packages'] = array_values(array_filter($data['packages'], function ($p) { return empty($p['private']); }));
+        }
+        $client = $this->catalog->toClient($data, $this->installedVersions(), $this->lang);
+        $L = $this->lang;
+        // la dashboard passa dal parser di Evo: parentesi quadre e graffe diventano entità, così un titolo con
+        // [[...]] o {{...}} resta testo
+        $h = function ($s) {
+            return str_replace(array('[', ']', '{', '}'), array('&#91;', '&#93;', '&#123;', '&#125;'),
+                htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'));
+        };
+        $rows = '';
+        $n = 0;
+        foreach ($client['items'] as $it) {
+            if ($it['cls'] !== 'pack_update') {
+                continue;
+            }
+            $n++;
+            $type = isset($L['type_' . $it['type']]) ? $L['type_' . $it['type']] : $it['type'];
+            $rows .= '<tr><td><b>' . $h($it['title']) . '</b></td><td>' . $h($type) . '</td><td>' . $h($it['current_version'])
+                . '</td><td><b>' . $h($it['version']) . '</b></td><td>' . $h($this->formatDate($it['date'])) . '</td></tr>';
+        }
+        $html = $n
+            ? '<div class="table-responsive"><table class="table data"><thead><tr><th>Extra</th><th>' . $h($L['widget_type']) . '</th><th>'
+                . $h($L['installed_version']) . '</th><th>' . $h($L['widget_new_version']) . '</th><th>' . $h($L['date'])
+                . '</th></tr></thead><tbody>' . $rows . '</tbody></table></div>'
+            : '<p class="myx-wdg-none">' . $h($L['widget_none']) . '</p>';
+        $when = $h($L['catalog_updated'] . ': ' . $this->formatDate((int)$data['updated'], true));
+        return array('count' => $n, 'html' => $html, 'when' => $when);
+    }
+
+    /** Stringa tradotta (usata da widget.php) */
+    public function text($key)
+    {
+        return isset($this->lang[$key]) ? $this->lang[$key] : $key;
+    }
+
+    /** Indirizzo del modulo; su Evo 3.x con il token CSRF, che la 3.5 richiede anche per aprirlo con un link */
+    public function moduleUrl($id)
+    {
+        $t = $this->evoCsrfToken();
+        return 'index.php?a=112&id=' . (int)$id . ($t !== '' ? '&_token=' . rawurlencode($t) : '');
     }
 
     /**
