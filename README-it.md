@@ -31,9 +31,9 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
 - **Novità**: una categoria automatica con gli extras la cui ultima versione è uscita negli ultimi giorni (30 di
   default). Aprendola, l'elenco passa all'ordine dal più recente; uscendo torna l'ordinamento di prima.
 - **Aggiornamenti**: riconosce gli extras già installati e la loro versione, e raccoglie in una categoria quelli
-  per cui esiste una versione più recente.
-- **Widget nella dashboard** (facoltativo): elenca gli extras da aggiornare nella pagina iniziale del manager, con un link al modulo
-  ([dettagli](#widget-della-dashboard)).
+  per cui esiste una versione più recente. Come *Novità*, si apre con le release più recenti in cima.
+- **Widget nella dashboard** (pacchetto separato, facoltativo): elenca gli extras da aggiornare nella pagina iniziale
+  del manager, con un link al modulo ([dettagli](#widget-della-dashboard)).
 - **Catalogo veloce**: si apre subito dalla cache e si aggiorna in secondo piano; rispetta i limiti dell'API GitHub
   ([dettagli](#limite-di-richieste-github-e-token)).
 - **Ricerca, ordinamento e filtri**: ordinamento per nome o per data dell'ultima release, nei due sensi, filtro per tipo di
@@ -96,11 +96,12 @@ Su Evolution 3.x MyExtras installa solo gli extras legacy: vedi [Evolution 3.x](
 | Default sort order | name | Ordine iniziale dell'elenco: `name` (A-Z), `name_desc` (Z-A), `date` (data dell'ultima release, più recenti prima) o `date_asc` (più vecchie prima). La scelta fatta con il selettore viene ricordata nel browser |
 | Sources panel | hidden | Cosa mostra il riquadro *Sorgenti*: `hidden` = nessun riquadro (il pulsante *Aggiorna catalogo* è nella barra, la data dell'ultimo aggiornamento nel suo suggerimento), `list` = le fonti configurate, `filter` = le fonti come filtro, divise in utenti/organizzazioni GitHub, extra repository (per proprietario) e cataloghi JSON. `filter` è utile soprattutto con cataloghi JSON di siti diversi |
 
-Nell'ordine per data conta la data dell'ultima versione: per GitHub la data di pubblicazione della release
+Nell'ordine per data contano data e ora dell'ultima versione: per GitHub data e ora di pubblicazione della release
 (i tag senza release non hanno data e finiscono in fondo), per i cataloghi JSON il campo `date`. È consigliato
 `AAAA-MM-GG`, ma vengono convertiti anche `GG-MM-AAAA`, `GG/MM/AAAA`, `GG.MM.AAAA` (giorno prima del mese, come nei
 TV data di Evo), `AAAA/MM/GG`, con o senza ora, i timestamp Unix e le date in inglese ("11 Dec 2026"); le date non
-riconosciute contano come mancanti. Nel modulo le date sono mostrate nel formato scelto nella configurazione di
+riconosciute contano come mancanti. Se il campo `date` contiene anche l'ora (`2026-12-22 15:30`), le release dello stesso
+giorno vengono ordinate anche per ora; senza ora valgono come mezzanotte. Nel modulo le date sono mostrate nel formato scelto nella configurazione di
 sistema di Evo ("Formato data").
 
 ## Preparare un repository GitHub
@@ -256,29 +257,31 @@ resta senza immagine / senza link.
 
 ## Widget della dashboard
 
-Il pacchetto installa anche il plugin **MyExtrasWidget**, **disattivato di default**: per usarlo attivalo in Elementi >
-Plugin. Mostra nella dashboard del manager gli extras con
-aggiornamenti disponibili: nome, tipo, versione installata e nuova, data della release. **Apri MyExtras** apre il modulo
-sulla categoria *Aggiornamenti disponibili*. Se è tutto aggiornato, il widget non compare.
+Il widget che elenca nella dashboard del manager gli extras da aggiornare è un pacchetto separato,
+**[DashboardMyExtras](https://github.com/Nicola1971/DashboardMyExtras)** (richiede MyExtras 1.7.1 o successivo): si
+installa da MyExtras come qualsiasi altro extra. Widget e modulo hanno versioni proprie, così si aggiorna l'uno senza
+l'altro.
 
-La dashboard non aspetta mai GitHub: il widget legge il catalogo in cache e, se ha più di 12 ore, il browser lo aggiorna
-in secondo piano. Con *Catalog refresh on open* su `manual` non lo fa mai.
+Nella 1.7.0 il widget era compreso nel pacchetto del modulo (plugin *MyExtrasWidget*). Dalla 1.7.1 quel plugin non
+mostra più nulla: dopo aver installato DashboardMyExtras puoi eliminarlo.
 
-Di default lo vedono solo gli amministratori; si cambia con *Show widget for*. In ogni caso l'utente deve poter eseguire
-il modulo e aggiornare gli extras (*Users who can install and uninstall*). L'icona dell'ingranaggio nel titolo apre
-queste impostazioni.
+Per chi sviluppa un widget, il modulo offre una piccola interfaccia di dati (niente HTML, nessuna richiesta di rete:
+legge il catalogo in cache):
 
-| Parametro (scheda Configurazione del plugin) | Default | Descrizione |
-|---|---|---|
-| Show widget for | AdminOnly | `All` tutti, `AdminOnly` solo amministratori, `AdminExcluded` tutti tranne gli amministratori, `ThisRoleOnly` un ruolo, `ThisUserOnly` un utente |
-| Run only for this role (role id) | | Con `ThisRoleOnly`: l'id del ruolo |
-| Run only for this user (username) | | Con `ThisUserOnly`: il nome utente del manager |
-| Widget width (columns) | 6 | `12` larghezza intera, `6` metà, `4` un terzo, `3` un quarto |
-| Widget sort order (menuindex) | 0 | Posizione tra i widget della dashboard: il numero più basso viene prima |
-| Show the widget when there are no updates | no | `yes` = sempre visibile, con "Tutti gli extras sono aggiornati" |
-| Check for updates from the dashboard every N hours (0: never) | 12 | Età minima del catalogo prima che la dashboard lo aggiorni. `0` = il catalogo si aggiorna solo dal modulo |
+```php
+define('MYX_WIDGET', true);
+require_once MODX_BASE_PATH . 'assets/modules/myextras/core.php';
+$mod = MyExtras::findModule($modx);   // null: modulo assente, disattivato o non consentito a questo utente
+$p   = $modx->parseProperties($mod['properties'], $mod['guid'], 'module');
+$myx = new MyExtras($modx, is_array($p) ? $p : array());
+$d   = $myx->dashboardData();         // null: l'utente non può installare e disinstallare
+```
 
-Gli aggiornamenti di MyExtras non cambiano lo stato del plugin: attivo o disattivato, resta come l'hai lasciato.
+`$d` contiene `api` (versione dell'interfaccia, ora `1`), `updated` (timestamp del catalogo, `0` = nessun catalogo),
+`when` ("Catalogo aggiornato: …" tradotto), `can_check` (il catalogo si può aggiornare in secondo piano) e `updates`:
+una voce per extra con `id`, `title`, `type`, `type_label`, `installed`, `version`, `date`, `date_display`. Un POST a
+`$myx->moduleUrl($mod['id']) . '&action=widget'` aggiorna il catalogo se è scaduto e risponde con gli stessi dati in
+JSON (più `result`). `$myx->text($chiave)` restituisce le stringhe tradotte del modulo.
 
 ## Siti dei clienti (utenti in sola lettura)
 

@@ -46,7 +46,7 @@ var MyX = {
         // ricerca e ordinamento alti quanto i pulsanti della barra, con qualsiasi tema del manager
         $('#store_sort').val(MyX.sort).on('change', function () {
             MyX.sort = sorts.indexOf($(this).val()) >= 0 ? $(this).val() : 'name';
-            MyX.sortBeforeNew = null; // scelta esplicita: resta anche uscendo da Novità
+            MyX.sortBeforeNew = null; // scelta esplicita: resta anche uscendo da Novità o Aggiornamenti
             try { localStorage.setItem('myextras_sort', MyX.sort); } catch (e) {}
             MyX.renderList();
         });
@@ -112,7 +112,7 @@ var MyX = {
         $('#myx_fav_install').on('click', function () { MyX.installFavorites(); });
         MyX.initUpload();
         // dal widget della dashboard: modulo aperto sulla categoria "Aggiornamenti disponibili"
-        if (/[?&]myx_cat=updates(&|#|$)/.test(location.search)) { MyX.current = 'updates'; }
+        if (/[?&]myx_cat=updates(&|#|$)/.test(location.search)) { MyX.current = 'updates'; MyX.sortForCategory(); }
         MyX.load(false);
     },
 
@@ -293,7 +293,8 @@ var MyX = {
         if (MyX.sort === 'name_desc') { return list.sort(function (a, b) { return byName(b, a); }); }
         var dir = MyX.sort === 'date_asc' ? 1 : -1;
         return list.sort(function (a, b) {
-            var da = a.date || '', db = b.date || '';
+            // data e ora della release (dalla 1.6.8), così due release dello stesso giorno sono in ordine
+            var da = a.datetime || a.date || '', db = b.datetime || b.date || '';
             if (da === db) { return byName(a, b); }
             if (!da) { return 1; }
             if (!db) { return -1; }
@@ -622,11 +623,12 @@ var MyX = {
     },
 
     /**
-     * Novità: entrando l'ordinamento passa a "Data ↓" (ultima release in cima); uscendo torna quello di prima.
-     * Il cambio non viene salvato nel browser; se l'utente sceglie un altro ordinamento dentro Novità, resta quello.
+     * Novità e Aggiornamenti disponibili: entrando l'ordinamento passa a "Data ↓" (ultima release in cima); uscendo
+     * torna quello di prima. Il cambio non viene salvato nel browser; se l'utente sceglie un altro ordinamento dentro
+     * la categoria, resta quello.
      */
     sortForCategory: function () {
-        if (MyX.current === 'new') {
+        if (MyX.current === 'new' || MyX.current === 'updates') {
             if (MyX.sortBeforeNew == null && MyX.sort !== 'date') {
                 MyX.sortBeforeNew = MyX.sort;
                 MyX.sort = 'date';

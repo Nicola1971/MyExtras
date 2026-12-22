@@ -279,6 +279,7 @@ class MyExtrasGithubSource
                 'version'    => self::cleanVersion($tag),
                 'label'      => self::cleanVersion($tag) . (!empty($rel['prerelease']) ? ' (pre)' : ''),
                 'date'       => substr((string)$rel['published_at'], 0, 10),
+                'datetime'   => self::normalizeDateTime((string)$rel['published_at']), // per l'ordinamento (UTC)
                 'file'       => $file,
                 'accept'     => $accept,
                 'prerelease' => !empty($rel['prerelease']),
@@ -313,6 +314,7 @@ class MyExtrasGithubSource
                 'version' => $v,
                 'label'   => $v . ' (' . $branch . ')',
                 'date'    => substr((string)$r['pushed_at'], 0, 10),
+                'datetime' => self::normalizeDateTime((string)$r['pushed_at']),
                 'file'    => $this->archiveUrl($full, $branch, $private, true),
                 'accept'  => '',
             );
@@ -553,6 +555,29 @@ class MyExtrasGithubSource
      * Europa e nei TV data di Evo), con o senza ora, timestamp Unix e date in inglese ("11 Dec 2026").
      * Valori non riconosciuti → '' (l'extra va in fondo nell'ordinamento per data).
      */
+    /**
+     * Data e ora "AAAA-MM-GG HH:MM:SS" per l'ordinamento: stessi formati di normalizeDate(), con l'ora se presente
+     * ("2026-12-22T15:04:05Z", "22/12/2026 15:04", timestamp…); senza ora vale 00:00:00. Vuota se la data non è valida.
+     */
+    public static function normalizeDateTime($raw)
+    {
+        $d = self::normalizeDate($raw);
+        if ($d === '') {
+            return '';
+        }
+        $s = trim((string)$raw);
+        if (preg_match('#^\d{9,11}$#', $s)) {
+            return date('Y-m-d H:i:s', (int)$s);
+        }
+        if (preg_match('#[ T](\d{1,2}):(\d{2})(?::(\d{2}))?#', $s, $m) && (int)$m[1] < 24 && (int)$m[2] < 60) {
+            return sprintf('%s %02d:%02d:%02d', $d, $m[1], $m[2], isset($m[3]) ? $m[3] : 0);
+        }
+        if (preg_match('#[a-z]#i', $s) && !preg_match('#^\d#', $s) && ($ts = strtotime($s)) !== false) {
+            return date('Y-m-d H:i:s', $ts);
+        }
+        return $d . ' 00:00:00';
+    }
+
     public static function normalizeDate($raw)
     {
         $s = trim((string)$raw);

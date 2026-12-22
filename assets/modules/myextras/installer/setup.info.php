@@ -21,7 +21,7 @@ $setupDocblockDefaults = array(
     'caption' => '', 'input_type' => '', 'input_options' => '', 'input_default' => '',
     'output_widget' => '', 'output_widget_params' => '', 'template_assignments' => '', 'lock_tv' => '',
     'events' => '', 'guid' => '', 'legacy_names' => '', 'disabled' => '',
-    'shareparams' => '',
+    'shareparams' => '', 'icon' => '',
 );
 require_once(MGR.'/includes/version.inc.php');
 $installPath = MODX_BASE_PATH .'assets/cache/myextras/install';
@@ -199,7 +199,8 @@ if(is_dir($modulePath) && is_readable($modulePath)) {
                 $params['guid'],
                 (int)($params['shareparams'] ?? 0),
                 $params['modx_category'],
-                array_key_exists('installset', $params) ? preg_split("/\s*,\s*/", $params['installset']) : []
+                array_key_exists('installset', $params) ? preg_split("/\s*,\s*/", $params['installset']) : [],
+                $params['icon'] // indice 8: icona del modulo (@icon), scritta solo se il modulo non ne ha già una
             );
         }
     }

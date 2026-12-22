@@ -252,6 +252,7 @@ if (isset ($_POST['module']) || $installData) {
             $guid = $modx->db->escape($moduleModule[4]);
             $shared = $modx->db->escape($moduleModule[5]);
             $category = $modx->db->escape($moduleModule[6]);
+            $icon = $modx->db->escape(trim((string)($moduleModule[8] ?? '')));
             if (!file_exists($filecontent))
                 echo "<p>&nbsp;&nbsp;$name: <span class=\"notok\">" . $_lang['unable_install_module'] . " '$filecontent' " . $_lang['not_found'] . ".</span></p>";
             else {
@@ -267,14 +268,16 @@ if (isset ($_POST['module']) || $installData) {
                 if ($modx->db->getRecordCount($rs)) {
                     $row = $modx->db->getRow($rs,'assoc');
                     $props = $modx->db->escape(propUpdate($properties,$row['properties']));
-                    if (!@ $modx->db->query("UPDATE `" . $table_prefix . "site_modules` SET modulecode='$module', description='$desc', properties='$props', enable_sharedparams='$shared' WHERE name='$name';")) {
+                    // @icon solo se il modulo non ha già un'icona (non cambia quella scelta a mano)
+                    $setIcon = ($icon !== '' && array_key_exists('icon', $row) && trim((string)$row['icon']) === '') ? ", icon='$icon'" : '';
+                    if (!@ $modx->db->query("UPDATE `" . $table_prefix . "site_modules` SET modulecode='$module', description='$desc', properties='$props', enable_sharedparams='$shared'$setIcon WHERE name='$name';")) {
                         echo "<p>" . mysql_error() . "</p>";
                         return;
                     }
                     echo "<p>&nbsp;&nbsp;$name: <span class=\"ok\">" . $_lang['upgraded'] . "</span></p>";
                 } else {
                     $properties = $modx->db->escape(parseProperties($properties, true));
-                    if (!@ $modx->db->query("INSERT INTO `" . $table_prefix . "site_modules` (name,description,modulecode,properties,guid,enable_sharedparams,category) VALUES('$name','$desc','$module','$properties','$guid','$shared', '$category');")) {
+                    if (!@ $modx->db->query("INSERT INTO `" . $table_prefix . "site_modules` (name,description,modulecode,properties,guid,enable_sharedparams,category,icon) VALUES('$name','$desc','$module','$properties','$guid','$shared', '$category', '$icon');")) {
                         echo "<p>" . mysql_error() . "</p>";
                         return;
                     }

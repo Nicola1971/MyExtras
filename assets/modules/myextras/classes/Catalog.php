@@ -294,6 +294,8 @@ class MyExtrasCatalog
                 'downloads'       => $p['downloads'],
                 'version'         => $latest,
                 'date'            => $p['versions'][0]['date'],
+                'datetime'        => isset($p['versions'][0]['datetime']) && $p['versions'][0]['datetime'] !== ''
+                    ? $p['versions'][0]['datetime'] : ($p['versions'][0]['date'] !== '' ? $p['versions'][0]['date'] . ' 00:00:00' : ''),
                 'versions'        => $versions,
                 'current_version' => $current,
                 'cls'             => $state,

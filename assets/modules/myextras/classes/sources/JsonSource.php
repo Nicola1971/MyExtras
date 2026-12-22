@@ -91,6 +91,7 @@ class MyExtrasJsonSource
                     'version' => MyExtrasGithubSource::cleanVersion($v['version']),
                     'label'   => isset($v['label']) ? (string)$v['label'] : MyExtrasGithubSource::cleanVersion($v['version']),
                     'date'    => MyExtrasGithubSource::normalizeDate(isset($v['date']) ? $v['date'] : ''),
+                    'datetime' => MyExtrasGithubSource::normalizeDateTime(isset($v['date']) ? $v['date'] : ''),
                     'file'    => $file,
                     'accept'  => '',
                     'sha256'  => isset($v['sha256']) ? strtolower((string)$v['sha256']) : '',

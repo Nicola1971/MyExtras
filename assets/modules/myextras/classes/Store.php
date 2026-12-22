@@ -243,25 +243,51 @@ class MyExtras
     }
 
     /**
-     * Widget della dashboard (plugin MyExtrasWidget, widget.php): aggiornamenti disponibili, letti solo dal catalogo
-     * in cache, quindi senza richieste di rete.
-     * @return array|null null = niente widget (utente che non può aggiornare);
-     *                    'count' => numero di aggiornamenti, 'html' => contenuto, 'updated' => timestamp del catalogo
-     *                    (0 = nessun catalogo in cache), 'can_check' => il catalogo può essere aggiornato in secondo piano
+     * Interfaccia per il widget della dashboard (plugin separato DashboardMyExtras, "richiede MyExtras").
+     * Solo dati, niente HTML: la grafica del widget sta nel suo pacchetto, così si aggiorna senza una nuova versione
+     * del modulo. Contratto stabile (versione in DASHBOARD_API): non cambiare chiavi o significato senza aumentarla.
+     *
+     * Uso dal plugin (vedi README, "Dashboard widget"):
+     *   define('MYX_WIDGET', true); require_once MODX_BASE_PATH . 'assets/modules/myextras/core.php';
+     *   $mod = MyExtras::findModule($modx);                         // null = modulo assente, disattivato o vietato
+     *   $p = $modx->parseProperties($mod['properties'], $mod['guid'], 'module');
+     *   $myx = new MyExtras($modx, is_array($p) ? $p : array());
+     *   $d = $myx->dashboardData();                                  // null = utente che non può aggiornare
+     * Il plugin controlla prima che il metodo esista (MyExtras < 1.7.1 non lo ha) e che $d['api'] sia supportata.
+     * Utili anche: $myx->moduleUrl($mod['id']), $myx->text('widget_open'|'widget_none'|'updates_available'|…).
+     *
+     * @return array|null null = niente widget (utente che non può installare: "Users who can install and uninstall").
+     *   'api'       => DASHBOARD_API
+     *   'updated'   => timestamp del catalogo in cache (0 = nessun catalogo)
+     *   'when'      => "Catalogo aggiornato: <data>" già tradotto e formattato ('' senza catalogo)
+     *   'can_check' => il browser può chiedere l'aggiornamento in secondo piano (azione "widget" del modulo:
+     *                  POST moduleUrl($id) . '&action=widget' → JSON con 'result' => true e le stesse chiavi)
+     *   'updates'   => [ ['id', 'title', 'type' (snippet, plugin…), 'type_label' (tradotto), 'installed', 'version',
+     *                     'date' (AAAA-MM-GG), 'date_display' (formato di Evo)], … ]
+     * Legge solo il catalogo in cache: nessuna richiesta di rete. Gli extras privati seguono "Users who can see private
+     * repositories".
      */
-    public function widget()
+    const DASHBOARD_API = 1;
+
+    public function dashboardData()
     {
         if (!$this->canManage()) {
             return null;
         }
-        $data = $this->catalog->peek();
-        $out = array('count' => 0, 'html' => '', 'updated' => $data ? (int)$data['updated'] : 0,
-            // "manual": il catalogo si aggiorna solo con il pulsante; con il limite API attivo sarebbe inutile
-            'can_check' => $this->cfg['auto_refresh'] !== 'manual' && (!$data || empty($data['limited_until']) || (int)$data['limited_until'] <= time()));
-        return $data ? array_merge($out, $this->widgetContent($data)) : $out;
+        return $this->dashboardFrom($this->catalog->peek());
     }
 
-    /** Aggiornamento del catalogo in secondo piano chiesto dal widget: risponde con il contenuto aggiornato */
+    /**
+     * Widget della 1.7.0 (plugin MyExtrasWidget + widget.php, che l'aggiornamento non cancella): null = nessun widget,
+     * così la dashboard non va in errore. Il widget ora è il pacchetto separato DashboardMyExtras.
+     * @deprecated 1.7.1
+     */
+    public function widget()
+    {
+        return null;
+    }
+
+    /** Aggiornamento del catalogo in secondo piano chiesto dal widget: risponde con i dati aggiornati */
     private function actionWidget()
     {
         $this->releaseSession();
@@ -269,43 +295,85 @@ class MyExtras
             $this->json(array('result' => false));
         }
         $data = $this->catalog->load(false); // aggiorna solo se la cache è scaduta
-        $this->json(array_merge(array('result' => true), $this->widgetContent($data)));
+        $this->json(array_merge(array('result' => true), $this->dashboardFrom($data)));
     }
 
-    private function widgetContent(array $data)
+    private function dashboardFrom($data)
     {
+        $out = array('api' => self::DASHBOARD_API, 'updated' => $data ? (int)$data['updated'] : 0, 'when' => '',
+            // "manual": il catalogo si aggiorna solo con il pulsante; con il limite API attivo sarebbe inutile
+            'can_check' => $this->cfg['auto_refresh'] !== 'manual' && (!$data || empty($data['limited_until']) || (int)$data['limited_until'] <= time()),
+            'updates' => array());
+        if (!$data) {
+            return $out;
+        }
         if ($this->hidePrivate()) {
             $data['packages'] = array_values(array_filter($data['packages'], function ($p) { return empty($p['private']); }));
         }
         $client = $this->catalog->toClient($data, $this->installedVersions(), $this->lang);
-        $L = $this->lang;
-        // la dashboard passa dal parser di Evo: parentesi quadre e graffe diventano entità, così un titolo con
-        // [[...]] o {{...}} resta testo
-        $h = function ($s) {
-            return str_replace(array('[', ']', '{', '}'), array('&#91;', '&#93;', '&#123;', '&#125;'),
-                htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'));
-        };
-        $rows = '';
-        $n = 0;
         foreach ($client['items'] as $it) {
             if ($it['cls'] !== 'pack_update') {
                 continue;
             }
-            $n++;
-            $type = isset($L['type_' . $it['type']]) ? $L['type_' . $it['type']] : $it['type'];
-            $rows .= '<tr><td><b>' . $h($it['title']) . '</b></td><td>' . $h($type) . '</td><td>' . $h($it['current_version'])
-                . '</td><td><b>' . $h($it['version']) . '</b></td><td>' . $h($this->formatDate($it['date'])) . '</td></tr>';
+            $out['updates'][] = array(
+                'id'           => $it['id'],
+                'title'        => $it['title'],
+                'type'         => $it['type'],
+                'type_label'   => isset($this->lang['type_' . $it['type']]) ? $this->lang['type_' . $it['type']] : $it['type'],
+                'installed'    => $it['current_version'],
+                'version'      => $it['version'],
+                'date'         => $it['date'],
+                'date_display' => $this->formatDate($it['date']),
+            );
         }
-        $html = $n
-            ? '<div class="table-responsive"><table class="table data"><thead><tr><th>Extra</th><th>' . $h($L['widget_type']) . '</th><th>'
-                . $h($L['installed_version']) . '</th><th>' . $h($L['widget_new_version']) . '</th><th>' . $h($L['date'])
-                . '</th></tr></thead><tbody>' . $rows . '</tbody></table></div>'
-            : '<p class="myx-wdg-none">' . $h($L['widget_none']) . '</p>';
-        $when = $h($L['catalog_updated'] . ': ' . $this->formatDate((int)$data['updated'], true));
-        return array('count' => $n, 'html' => $html, 'when' => $when);
+        $out['when'] = $this->lang['catalog_updated'] . ': ' . $this->formatDate((int)$data['updated'], true);
+        return $out;
     }
 
-    /** Stringa tradotta (usata da widget.php) */
+    /**
+     * Riga del modulo MyExtras (id, guid, properties), se è attivo e l'utente del manager può eseguirlo
+     * (stesse regole di Evo: gruppi sulla 1.4, gruppi e ruoli sulla 3.x). null = niente widget.
+     * Per il widget DashboardMyExtras: le properties vanno passate a parseProperties() e poi al costruttore.
+     */
+    public static function findModule($modx)
+    {
+        $table = $modx->getFullTableName('site_modules');
+        $row = $modx->db->getRow($modx->db->select('id, guid, properties', $table, "guid='myextras7b3e2f91c0d84a5e' AND disabled=0", 'id DESC', 1));
+        if (!$row) {
+            $row = $modx->db->getRow($modx->db->select('id, guid, properties', $table, "name='MyExtras' AND disabled=0", 'id DESC', 1));
+        }
+        if (!$row) {
+            return null;
+        }
+        if (isset($_SESSION['mgrRole']) && (int)$_SESSION['mgrRole'] === 1) {
+            return $row;
+        }
+        $id = (int)$row['id'];
+        $model = '\EvolutionCMS\Models\SiteModule';
+        if (class_exists($model) && method_exists($model, 'scopeWithoutProtected')) {
+            // Evo 3.x: gruppi e, dalla 3.5, ruoli
+            foreach ($model::query()->select('site_modules.id')->withoutProtected()->get() as $m) {
+                if ((int)$m->id === $id) {
+                    return $row;
+                }
+            }
+            return null;
+        }
+        // Evo 1.4: nessun gruppo collegato = tutti
+        $rs = $modx->db->select('mg.member', $modx->getFullTableName('site_module_access') . ' sma LEFT JOIN '
+            . $modx->getFullTableName('member_groups') . " mg ON mg.user_group = sma.usergroup AND mg.member='" . (int)$modx->getLoginUserID() . "'",
+            "sma.module='{$id}'");
+        $groups = 0;
+        while ($r = $modx->db->getRow($rs)) {
+            $groups++;
+            if (!empty($r['member'])) {
+                return $row;
+            }
+        }
+        return $groups ? null : $row;
+    }
+
+    /** Stringa tradotta del modulo (usata anche dal widget DashboardMyExtras) */
     public function text($key)
     {
         return isset($this->lang[$key]) ? $this->lang[$key] : $key;
