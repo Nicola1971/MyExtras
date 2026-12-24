@@ -88,6 +88,7 @@ $_Lang['error_token'] = 'Срок действия токена безопасн
 $_Lang['error_not_in_catalog'] = 'Пакет или версия не найдены в каталоге. Обновите каталог и повторите попытку.';
 $_Lang['error_download'] = 'Ошибка загрузки';
 $_Lang['error_upload'] = 'Ошибка отправки файла';
+$_Lang['error_upload_size'] = 'Файл (%s) больше, чем разрешает сервер (%s). Увеличьте upload_max_filesize и post_max_size в php.ini или уменьшите пакет.';
 $_Lang['error_upload_disabled'] = 'Установка из файла отключена.';
 $_Lang['private_repos'] = 'ваши приватные репозитории';
 $_Lang['err_private_no_token'] = 'Параметр «Show your private repositories» включён, но «GitHub token» не задан: приватные репозитории недоступны.';

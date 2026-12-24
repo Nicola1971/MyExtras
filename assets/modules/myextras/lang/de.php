@@ -88,6 +88,7 @@ $_Lang['error_token'] = 'Sicherheitstoken abgelaufen: Laden Sie die Seite neu.';
 $_Lang['error_not_in_catalog'] = 'Paket oder Version nicht im Katalog gefunden. Aktualisieren Sie den Katalog und versuchen Sie es erneut.';
 $_Lang['error_download'] = 'Download fehlgeschlagen';
 $_Lang['error_upload'] = 'Hochladen fehlgeschlagen';
+$_Lang['error_upload_size'] = 'Die Datei (%s) ist größer, als der Server erlaubt (%s). Erhöhe upload_max_filesize und post_max_size in der php.ini oder verkleinere das Paket.';
 $_Lang['error_upload_disabled'] = 'Die Installation aus einer Datei ist deaktiviert.';
 $_Lang['private_repos'] = 'Ihre privaten Repositories';
 $_Lang['err_private_no_token'] = '"Show your private repositories" ist aktiviert, aber kein "GitHub token" gesetzt: Private Repositories können nicht gelesen werden.';

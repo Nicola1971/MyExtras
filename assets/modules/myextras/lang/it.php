@@ -91,6 +91,7 @@ $_Lang['error_token'] = 'Token di sicurezza scaduto: ricarica la pagina.';
 $_Lang['error_not_in_catalog'] = 'Pacchetto o versione non presenti nel catalogo. Aggiorna il catalogo e riprova.';
 $_Lang['error_download'] = 'Download non riuscito';
 $_Lang['error_upload'] = 'Caricamento non riuscito';
+$_Lang['error_upload_size'] = 'Il file (%s) supera il limite del server (%s). Aumenta upload_max_filesize e post_max_size nel php.ini, oppure riduci il pacchetto.';
 $_Lang['error_upload_disabled'] = "L'installazione da file è disattivata.";
 
 // messaggi lato server

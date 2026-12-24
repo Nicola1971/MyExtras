@@ -88,6 +88,7 @@ $_Lang['error_token'] = 'Beveiligingstoken verlopen: herlaad de pagina.';
 $_Lang['error_not_in_catalog'] = 'Pakket of versie niet gevonden in de catalogus. Vernieuw de catalogus en probeer het opnieuw.';
 $_Lang['error_download'] = 'Downloaden mislukt';
 $_Lang['error_upload'] = 'Uploaden mislukt';
+$_Lang['error_upload_size'] = 'Het bestand (%s) is groter dan de server toestaat (%s). Verhoog upload_max_filesize en post_max_size in php.ini of maak het pakket kleiner.';
 $_Lang['error_upload_disabled'] = 'Installeren vanuit een bestand is uitgeschakeld.';
 $_Lang['private_repos'] = 'je privérepositories';
 $_Lang['err_private_no_token'] = '"Show your private repositories" is ingeschakeld, maar er is geen "GitHub token" ingesteld: privérepositories kunnen niet worden gelezen.';

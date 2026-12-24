@@ -176,6 +176,7 @@ class MyExtras
             'body_class_name'=> myextras_theme_class($this->modx),
             'sort_default'   => $this->cfg['sort_default'],
             'upload_style'   => $this->cfg['allow_upload'] && $this->canManage() ? '' : 'display:none',
+            'max_upload'     => $this->uploadLimit(),
             // chi non vede i repository privati non vede nemmeno l'elenco delle fonti (nomi dei repository)
             'sources_info'   => $this->hidePrivate() ? '' : $this->sourcesInfo(),
             'sources_style'  => $this->cfg['sources_display'] === 'hidden' || $this->hidePrivate() ? 'display:none' : '',
@@ -726,8 +727,19 @@ class MyExtras
         if (!$this->cfg['allow_upload']) {
             $fail($this->lang['error_upload_disabled']);
         }
+        // POST oltre post_max_size: PHP scarta $_POST e $_FILES, quindi anche il token (prima: "token scaduto")
+        $sent = isset($_SERVER['CONTENT_LENGTH']) ? (int)$_SERVER['CONTENT_LENGTH'] : 0;
+        $tooBig = function () use ($fail, $sent) {
+            $fail(sprintf($this->lang['error_upload_size'], self::formatBytes($sent), self::formatBytes($this->uploadLimit())));
+        };
+        if (empty($_POST) && empty($_FILES) && $sent > 0 && $this->uploadLimit() > 0 && $sent > $this->uploadLimit()) {
+            $tooBig();
+        }
         if (!$this->checkToken()) {
             $fail($this->lang['error_token']);
+        }
+        if (isset($_FILES['install_file']['error']) && in_array($_FILES['install_file']['error'], array(UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE), true)) {
+            $tooBig();
         }
         if (empty($_FILES['install_file']) || $_FILES['install_file']['error'] !== UPLOAD_ERR_OK) {
             $fail($this->lang['error_upload']);
@@ -752,6 +764,42 @@ class MyExtras
     }
 
     // ------------------------------------------------------------------ helper
+
+    /** Dimensione massima di un upload in byte (il minore tra upload_max_filesize e post_max_size; 0 = nessun limite) */
+    private function uploadLimit()
+    {
+        $limit = 0;
+        foreach (array('upload_max_filesize', 'post_max_size') as $k) {
+            $v = self::iniBytes((string)ini_get($k));
+            if ($v > 0 && ($limit === 0 || $v < $limit)) {
+                $limit = $v;
+            }
+        }
+        return $limit;
+    }
+
+    /** "8M", "512K", "1G" → byte */
+    private static function iniBytes($v)
+    {
+        $v = trim($v);
+        if ($v === '' || !preg_match('/^(\d+(?:\.\d+)?)\s*([kmg]?)/i', $v, $m)) {
+            return 0;
+        }
+        $n = (float)$m[1];
+        switch (strtolower($m[2])) {
+            case 'g': $n *= 1024;
+            // no break
+            case 'm': $n *= 1024;
+            // no break
+            case 'k': $n *= 1024;
+        }
+        return (int)$n;
+    }
+
+    private static function formatBytes($b)
+    {
+        return $b >= 1048576 ? round($b / 1048576, 1) . ' MB' : max(1, round($b / 1024)) . ' KB';
+    }
 
     /** Installazione riuscita nel registro di sistema (parametro "Write installs to the system log") */
     private function logInfo($msg)
@@ -997,7 +1045,7 @@ class MyExtras
         $keys = array('install', 'reinstall', 'update', 'installed', 'installed2', 'alert_overwrite', 'more', 'version',
             'date', 'author', 'downloads', 'homepage', 'no_packages', 'loading', 'install_error', 'install_ok', 'catalog_updated',
             'from_cache', 'type_snippet', 'type_plugin', 'type_module', 'type_bundle', 'install_options', 'install_options_hint', 'type_other', 'type_chunk', 'type_template', 'type_tv', 'updating_catalog',
-            'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'src_users', 'src_repos', 'src_json', 'new_extras', 'all_types', 'also_in', 'uninstall', 'uninst_title', 'uninst_intro', 'uninst_preparing', 'uninst_no_archive', 'uninst_components', 'uninst_none', 'uninst_copies', 'uninst_files', 'uninst_remove_files', 'uninst_files_hint', 'uninst_confirm', 'uninst_cancel', 'uninst_tv_used', 'uninst_tpl_used', 'uninst_tv_confirm', 'uninst_nothing', 'uninst_done', 'uninst_skipped', 'uninst_backup', 'uninst_make_backup', 'uninst_failed', 'readme', 'readme_missing', 'loading', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done', 'readonly_notice');
+            'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'src_users', 'src_repos', 'src_json', 'new_extras', 'all_types', 'also_in', 'uninstall', 'uninst_title', 'uninst_intro', 'uninst_preparing', 'uninst_no_archive', 'uninst_components', 'uninst_none', 'uninst_copies', 'uninst_files', 'uninst_remove_files', 'uninst_files_hint', 'uninst_confirm', 'uninst_cancel', 'uninst_tv_used', 'uninst_tpl_used', 'uninst_tv_confirm', 'uninst_nothing', 'uninst_done', 'uninst_skipped', 'uninst_backup', 'uninst_make_backup', 'uninst_failed', 'readme', 'readme_missing', 'loading', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done', 'readonly_notice', 'error_upload_size');
         $out = array();
         foreach ($keys as $k) {
             $out[$k] = isset($this->lang[$k]) ? $this->lang[$k] : $k;

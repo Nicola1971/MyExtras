@@ -91,6 +91,7 @@ $_Lang['error_token'] = 'Security token expired: reload the page.';
 $_Lang['error_not_in_catalog'] = 'Package or version not found in the catalog. Refresh the catalog and try again.';
 $_Lang['error_download'] = 'Download failed';
 $_Lang['error_upload'] = 'Upload failed';
+$_Lang['error_upload_size'] = 'The file (%s) is larger than the server allows (%s). Raise upload_max_filesize and post_max_size in php.ini, or make the package smaller.';
 $_Lang['error_upload_disabled'] = 'Installing from file is disabled.';
 
 // server-side messages

@@ -88,6 +88,7 @@ $_Lang['error_token'] = 'El token de seguridad ha caducado: recarga la página.'
 $_Lang['error_not_in_catalog'] = 'Paquete o versión no encontrados en el catálogo. Actualiza el catálogo e inténtalo de nuevo.';
 $_Lang['error_download'] = 'Error en la descarga';
 $_Lang['error_upload'] = 'Error al subir el archivo';
+$_Lang['error_upload_size'] = 'El archivo (%s) supera el límite del servidor (%s). Aumenta upload_max_filesize y post_max_size en php.ini o reduce el paquete.';
 $_Lang['error_upload_disabled'] = 'La instalación desde archivo está desactivada.';
 $_Lang['private_repos'] = 'tus repositorios privados';
 $_Lang['err_private_no_token'] = '"Show your private repositories" está activado pero falta el "GitHub token": no se pueden leer los repositorios privados.';

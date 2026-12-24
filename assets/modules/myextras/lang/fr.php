@@ -88,6 +88,7 @@ $_Lang['error_token'] = 'Jeton de sécurité expiré : rechargez la page.';
 $_Lang['error_not_in_catalog'] = 'Paquet ou version introuvable dans le catalogue. Actualisez le catalogue et réessayez.';
 $_Lang['error_download'] = 'Échec du téléchargement';
 $_Lang['error_upload'] = 'Échec de l\'envoi';
+$_Lang['error_upload_size'] = 'Le fichier (%s) dépasse la limite du serveur (%s). Augmentez upload_max_filesize et post_max_size dans php.ini, ou réduisez le paquet.';
 $_Lang['error_upload_disabled'] = 'L\'installation depuis un fichier est désactivée.';
 $_Lang['private_repos'] = 'vos dépôts privés';
 $_Lang['err_private_no_token'] = '« Show your private repositories » est activé mais aucun « GitHub token » n\'est défini : les dépôts privés ne peuvent pas être lus.';

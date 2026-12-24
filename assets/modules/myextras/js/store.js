@@ -677,6 +677,13 @@ var MyX = {
         $('#install_file').on('change', function () { file = this.files[0]; });
         $('#install_file_btn').on('click', function () {
             if (!file) { return; }
+            // oltre il limite di PHP il server riceverebbe una richiesta vuota: avviso subito, senza inviare
+            var max = parseInt($('#store_config').attr('data-max-upload'), 10) || 0;
+            if (max && file.size > max) {
+                var mb = function (b) { return (b / 1048576).toFixed(1) + ' MB'; };
+                $('#install_file_resp').html(MyX.esc(file.name) + '<br>' + MyX.esc((MyX.L.error_upload_size || '%s > %s').replace('%s', mb(file.size)).replace('%s', mb(max))));
+                return;
+            }
             $('#install_file_resp').html('');
             $('#install_file_prg').fadeIn();
             $('#install_file_btn').fadeOut();
