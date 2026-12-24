@@ -322,8 +322,8 @@ if (count($moduleModules )>0) {
                 $category = getCreateDbCategory($categoryName, $sqlParser);
                 $tmp = preg_split("/(\/\/)?\s*\<\?php/", file_get_contents($filecontent), 2);
                 $module = end($tmp);
-                // remove installer docblock
-                $module = preg_replace("/^.*?\/\*\*.*?\*\/\s+/s", '', $module, 1);
+                // docblock: resta per la scheda Informazioni (vedi myextras_remove_docblock)
+                $module = myextras_remove_docblock($module, 'module');
                 $module = $modx->db->escape((string)$module);
                 $rs = $modx->db->query("SELECT * FROM `" . $table_prefix . "site_modules` WHERE name='$name'");
                 if ($modx->db->getRecordCount($rs)) {
@@ -385,8 +385,8 @@ if (count($modulePlugins )>0) {
                 $category = getCreateDbCategory($categoryName, $sqlParser);
                 $tmp = preg_split("/(\/\/)?\s*\<\?php/", file_get_contents($filecontent), 2);
                 $plugin = end($tmp);
-                // remove installer docblock
-                $plugin = preg_replace("/^.*?\/\*\*.*?\*\/\s+/s", '', $plugin, 1);
+                // docblock: resta per la scheda Informazioni (vedi myextras_remove_docblock)
+                $plugin = myextras_remove_docblock($plugin, 'plugin');
                 $plugin = $modx->db->escape((string)$plugin);
                 $rs = $modx->db->query("SELECT * FROM `" . $table_prefix . "site_plugins` WHERE name='$name' ORDER BY id");
                 $prev_id = null;
@@ -485,8 +485,8 @@ if (count($moduleSnippets ) > 0) {
                 $category = getCreateDbCategory($categoryName, $sqlParser);
                 $tmp = preg_split("/(\/\/)?\s*\<\?php/", file_get_contents($filecontent), 2);
                 $snippet = end($tmp);
-                // remove installer docblock
-                $snippet = preg_replace("/^.*?\/\*\*.*?\*\/\s+/s", '', $snippet, 1);
+                // docblock: resta per la scheda Informazioni (vedi myextras_remove_docblock)
+                $snippet = myextras_remove_docblock($snippet, 'snippet');
                 $snippet = $modx->db->escape((string)$snippet);
                 $rs = $modx->db->query("SELECT * FROM `" . $table_prefix . "site_snippets` WHERE name='$name'");
 
@@ -549,6 +549,22 @@ echo "<p><b>" . $_lang['installation_successful'] . "</b></p>";
 
 
 // Property Update function
+// Docblock nel codice salvato, come l'installer del core di Evo (1.4 e 3.x): il manager lo legge per la scheda
+// Informazioni (@documentation, @reportissues, @author, @lastupdate…). L'installer di Extras lo toglieva sempre.
+// Funzione non condizionale (come propUpdate), così è definita già prima del codice che la usa.
+// Snippet e plugin con file binding ("return require MODX_BASE_PATH.'assets/snippets/…'"): tolto, come nel core.
+function myextras_remove_docblock($code, $type)
+{
+    $cleaned = preg_replace("/^.*?\/\*\*.*?\*\/\s+/s", '', $code, 1);
+    if ($type === 'snippet') {
+        $include = "return require MODX_BASE_PATH.'assets/snippets/";
+    } elseif ($type === 'plugin') {
+        $include = "require MODX_BASE_PATH.'assets/plugins/";
+    } else {
+        return $code; // moduli: nessun file binding, il docblock resta
+    }
+    return strpos(trim((string)$cleaned), $include) === 0 ? $cleaned : $code;
+}
 function propUpdate($new,$old){
     $newArr = parseProperties((string)$new);
     $oldArr = parseProperties((string)$old);
