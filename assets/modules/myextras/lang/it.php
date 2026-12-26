@@ -39,6 +39,8 @@ $_Lang['uninst_backup'] = 'Copia di sicurezza: %s';
 $_Lang['uninst_failed'] = 'Disinstallazione non riuscita';
 $_Lang['readme'] = 'README';
 $_Lang['readme_missing'] = 'README non disponibile per questo extra.';
+$_Lang['release_notes'] = 'Note di rilascio';
+$_Lang['notes_missing'] = 'Nessuna nota di rilascio per questa versione.';
 $_Lang['loading'] = 'Caricamento…';
 $_Lang['close'] = 'Chiudi';
 $_Lang['install_favorites'] = 'Installa i preferiti mancanti';
@@ -96,6 +98,7 @@ $_Lang['error_upload_disabled'] = "L'installazione da file è disattivata.";
 
 // messaggi lato server
 $_Lang['private_repos'] = 'i tuoi repository privati';
+$_Lang['private_repos_only'] = 'solo i repository privati';
 $_Lang['err_private_no_token'] = '"Show your private repositories" è attivo ma manca il "GitHub token": i repository privati non possono essere letti.';
 $_Lang['err_repo_not_found'] = 'repository non trovato (HTTP 404). Se è privato, imposta un "GitHub token" che vi abbia accesso.';
 $_Lang['err_repo_not_found_token'] = 'repository non trovato o non accessibile con il token (HTTP 404). Se è privato, il token deve avervi accesso (Repository access) e avere il permesso "Contents: Read-only".';

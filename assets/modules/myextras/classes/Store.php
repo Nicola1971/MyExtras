@@ -54,7 +54,10 @@ class MyExtras
             'github_topic'     => isset($p['github_topic']) ? trim((string)$p['github_topic']) : 'evo-extra',
             'github_token'     => isset($p['github_token']) ? trim((string)$p['github_token']) : '',
             'include_branches' => $bool('include_branches', false),
-            'show_private'     => $bool('show_private', false),
+            // yes / no / only: "only" = solo i repository privati (i pubblici arrivano dai cataloghi JSON)
+            'private_only'     => isset($p['show_private']) && strtolower(trim((string)$p['show_private'])) === 'only',
+            'show_private'     => $bool('show_private', false)
+                || (isset($p['show_private']) && strtolower(trim((string)$p['show_private'])) === 'only'),
             'favorites'        => array_values(array_filter($list('favorites'), function ($f) {
                 return (bool)preg_match('#^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?$#', $f);
             })),
@@ -145,6 +148,9 @@ class MyExtras
                 break;
             case 'readme':
                 $this->actionReadme();
+                break;
+            case 'notes':
+                $this->actionNotes();
                 break;
             case 'widget':
                 $this->actionWidget();
@@ -625,6 +631,65 @@ class MyExtras
         $this->json(array('result' => true, 'title' => $pkg['title'], 'html' => $html));
     }
 
+    /**
+     * Note dell'ultima release in HTML (pulsante "Release notes"). Dal catalogo: release GitHub o campo "notes" dei
+     * cataloghi JSON. Per un catalogo JSON senza note e con homepage su GitHub: la release di GitHub con quel numero
+     * (o l'ultima), una richiesta API, cache di 6 ore. Markdown e HTML trattati come per il README.
+     */
+    private function actionNotes()
+    {
+        if (!$this->checkToken()) {
+            $this->json(array('result' => false, 'error' => $this->lang['error_token']));
+        }
+        $pkg = $this->findPackage(isset($_REQUEST['pkg']) ? (string)$_REQUEST['pkg'] : '');
+        if (!$pkg || (!empty($pkg['private']) && $this->hidePrivate())) {
+            $this->json(array('result' => false, 'error' => $this->lang['error_not_in_catalog']));
+        }
+        $version = isset($pkg['versions'][0]['version']) ? (string)$pkg['versions'][0]['version'] : '';
+        $repo = strpos($pkg['source'], 'github:') === 0 ? substr($pkg['source'], 7)
+            : MyExtrasGithubSource::githubRepo(isset($pkg['homepage']) ? $pkg['homepage'] : '');
+        $base = $repo !== '' ? 'https://github.com/' . $repo . '/blob/HEAD/' : '';
+        $raw = $repo !== '' ? MyExtrasGithubSource::$raw . '/' . $repo . '/HEAD/' : '';
+        $md = isset($pkg['notes']) ? trim((string)$pkg['notes']) : '';
+        if ($md === '' && strpos($pkg['source'], 'json:') === 0 && $repo !== '') {
+            $cache = MYX_WORK . 'notes-' . md5($pkg['id'] . '|' . $version) . '.html';
+            if (is_file($cache) && filemtime($cache) > time() - 6 * 3600) {
+                $this->json(array('result' => true, 'version' => $version, 'html' => file_get_contents($cache)));
+            }
+            $this->releaseSession();
+            $list = $this->http->getJson(MyExtrasGithubSource::$api . '/repos/' . $repo . '/releases?per_page=30');
+            if (is_array($list)) {
+                foreach ($list as $rel) {
+                    if (!empty($rel['draft'])) {
+                        continue;
+                    }
+                    $same = MyExtrasGithubSource::cleanVersion((string)$rel['tag_name']) === $version;
+                    if ($same || $md === '') {
+                        $md = trim((string)$rel['body']);
+                    }
+                    if ($same) {
+                        break;
+                    }
+                }
+            }
+        }
+        if ($md === '') {
+            $this->json(array('result' => false, 'error' => $this->lang['notes_missing']));
+        }
+        if (!class_exists('Parsedown')) {
+            require_once MYX_PATH . 'classes/lib/Parsedown.php';
+        }
+        $pd = new Parsedown();
+        if (method_exists($pd, 'setSafeMode')) {
+            $pd->setSafeMode(true);
+        }
+        $html = self::cleanReadme($pd->text($md), $raw, $base);
+        if (isset($cache)) {
+            @file_put_contents($cache, $html);
+        }
+        $this->json(array('result' => true, 'version' => $version, 'html' => $html));
+    }
+
     /** HTML del README: tag e attributi ammessi, niente script o eventi, URL relativi resi assoluti */
     public static function cleanReadme($html, $rawBase, $linkBase)
     {
@@ -924,7 +989,7 @@ class MyExtras
                 $rows[] = 'GitHub: ' . $h($u) . ($c['github_topic'] !== '' ? ' <small>(topic: ' . $h($c['github_topic']) . ')</small>' : '');
             }
             if ($c['show_private']) {
-                $rows[] = 'GitHub: <em>' . $h($L['private_repos']) . '</em>';
+                $rows[] = 'GitHub: <em>' . $h($L[$c['private_only'] ? 'private_repos_only' : 'private_repos']) . '</em>';
             }
             foreach ($c['github_repos'] as $r) {
                 $rows[] = 'GitHub: ' . $h($r);
@@ -949,7 +1014,7 @@ class MyExtras
                 $c['github_topic'] !== '' ? ' <small>(topic: ' . $h($c['github_topic']) . ')</small>' : '', 'users');
         }
         if ($c['show_private']) {
-            $rows[] = '<li class="myx-src-note" data-parent="users"><em>' . $h($L['private_repos']) . '</em></li>';
+            $rows[] = '<li class="myx-src-note" data-parent="users"><em>' . $h($L[$c['private_only'] ? 'private_repos_only' : 'private_repos']) . '</em></li>';
         }
         if ($rows) {
             $groups['users'] = array($L['src_users'], $rows);
@@ -1045,7 +1110,7 @@ class MyExtras
         $keys = array('install', 'reinstall', 'update', 'installed', 'installed2', 'alert_overwrite', 'more', 'version',
             'date', 'author', 'downloads', 'homepage', 'no_packages', 'loading', 'install_error', 'install_ok', 'catalog_updated',
             'from_cache', 'type_snippet', 'type_plugin', 'type_module', 'type_bundle', 'install_options', 'install_options_hint', 'type_other', 'type_chunk', 'type_template', 'type_tv', 'updating_catalog',
-            'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'src_users', 'src_repos', 'src_json', 'new_extras', 'all_types', 'also_in', 'uninstall', 'uninst_title', 'uninst_intro', 'uninst_preparing', 'uninst_no_archive', 'uninst_components', 'uninst_none', 'uninst_copies', 'uninst_files', 'uninst_remove_files', 'uninst_files_hint', 'uninst_confirm', 'uninst_cancel', 'uninst_tv_used', 'uninst_tpl_used', 'uninst_tv_confirm', 'uninst_nothing', 'uninst_done', 'uninst_skipped', 'uninst_backup', 'uninst_make_backup', 'uninst_failed', 'readme', 'readme_missing', 'loading', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done', 'readonly_notice', 'error_upload_size');
+            'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'src_users', 'src_repos', 'src_json', 'new_extras', 'all_types', 'also_in', 'uninstall', 'uninst_title', 'uninst_intro', 'uninst_preparing', 'uninst_no_archive', 'uninst_components', 'uninst_none', 'uninst_copies', 'uninst_files', 'uninst_remove_files', 'uninst_files_hint', 'uninst_confirm', 'uninst_cancel', 'uninst_tv_used', 'uninst_tpl_used', 'uninst_tv_confirm', 'uninst_nothing', 'uninst_done', 'uninst_skipped', 'uninst_backup', 'uninst_make_backup', 'uninst_failed', 'readme', 'readme_missing', 'loading', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done', 'readonly_notice', 'error_upload_size', 'release_notes', 'notes_missing');
         $out = array();
         foreach ($keys as $k) {
             $out[$k] = isset($this->lang[$k]) ? $this->lang[$k] : $k;

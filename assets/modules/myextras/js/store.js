@@ -439,6 +439,7 @@ var MyX = {
             + '<div class="myx-modal-foot">'
                 + '<button type="button" class="btn btn-success myx-install-full" title="' + e(L.install_options_hint) + '"><i class="fa fa-sliders"></i> ' + e(L.install_options) + '</button>'
                 + (it.has_readme ? '<button type="button" class="btn btn-secondary myx-readme-btn"><i class="fa fa-book"></i> ' + e(L.readme) + '</button> ' : '')
+                + (it.has_notes ? '<button type="button" class="btn btn-secondary myx-notes-btn"><i class="fa fa-file-text-o"></i> ' + e(L.release_notes) + '</button> ' : '')
                 + (it.homepage ? '<a class="btn btn-secondary" href="' + e(it.homepage) + '" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> ' + e(L.homepage) + '</a>' : '')
                 + '</div>'
             + '</div></div>';
@@ -446,6 +447,7 @@ var MyX = {
         MyX.thumb(m.find('.myx-modal-thumb'), it.avatar, it.type);
         m.find('.myx-modal-tile').replaceWith(MyX.typeTile(it.type, true));
         m.find('.myx-readme-btn').on('click', function () { MyX.readme(it); });
+        m.find('.myx-notes-btn').on('click', function () { MyX.notes(it); });
         m.find('.myx-install-full').on('click', function (ev) {
             ev.preventDefault();
             var card = $('.item_list .catalog_item').filter(function () { return $(this).attr('data-id') === it.id; }).first();
@@ -488,6 +490,15 @@ var MyX = {
         MyX.post('readme', { pkg: it.id }, function (res) {
             m.find('.myx-modal-body').html(res.result ? '<div class="myx-readme-body">' + res.html + '</div>'
                 : '<div class="alert alert-warning">' + MyX.esc(res.error || MyX.L.readme_missing) + '</div>');
+        });
+    },
+
+    /** Note dell'ultima release (HTML già ripulito dal server), utili prima di un aggiornamento */
+    notes: function (it) {
+        var m = MyX.openModal(MyX.modalShell('myx-readme', it.title + ' · ' + MyX.L.release_notes + ' ' + it.version, '<p class="myx-muted"><i class="fa fa-spinner fa-spin"></i> ' + MyX.esc(MyX.L.loading) + '</p>'));
+        MyX.post('notes', { pkg: it.id }, function (res) {
+            m.find('.myx-modal-body').html(res.result ? '<div class="myx-readme-body">' + res.html + '</div>'
+                : '<div class="alert alert-warning">' + MyX.esc(res.error || MyX.L.notes_missing) + '</div>');
         });
     },
 

@@ -95,11 +95,14 @@ class MyExtrasJsonSource
                     'file'    => $file,
                     'accept'  => '',
                     'sha256'  => isset($v['sha256']) ? strtolower((string)$v['sha256']) : '',
+                    'notes'   => isset($v['notes']) && is_string($v['notes']) ? $v['notes'] : '',
                 );
             }
             if (empty($versions)) {
                 continue;
             }
+            $versions = MyExtrasGithubSource::sortByDate($versions); // per data, se tutte le versioni ne hanno una
+            $notes = MyExtrasGithubSource::takeNotes($versions);       // campo "notes" (Markdown) dell'ultima versione
             $typeLabel = '';
             $type = MyExtrasGithubSource::normalizeType(isset($p['type']) ? $p['type'] : '', $typeLabel);
             $image = isset($p['image']) ? trim((string)$p['image']) : '';
@@ -123,6 +126,7 @@ class MyExtrasJsonSource
                 'favorite'     => isset($p['favorite']) && MyExtrasGithubSource::toBool($p['favorite']),
                 'featured'     => isset($p['featured']) && MyExtrasGithubSource::toBool($p['featured']),
                 'versions'     => $versions,
+                'notes'        => $notes,
             );
         }
         return $out;

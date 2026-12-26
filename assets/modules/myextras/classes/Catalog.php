@@ -5,6 +5,12 @@
  */
 class MyExtrasCatalog
 {
+    /**
+     * Formato dei dati in cache: aumentarlo quando i pacchetti hanno campi nuovi (es. "notes"), così un catalogo salvato
+     * da un pacchetto precedente con lo stesso numero di versione viene ricostruito.
+     */
+    const CACHE_FORMAT = 2;
+
     private $cfg;
     private $http;
     private $cacheFile;
@@ -22,8 +28,9 @@ class MyExtrasCatalog
         $c = $this->cfg;
         return md5(json_encode(array(
             defined('MYX_VERSION') ? MYX_VERSION : '',
+            self::CACHE_FORMAT,
             $c['github_users'], $c['github_repos'], $c['github_topic'], $c['include_branches'],
-            $c['json_sources'], $c['max_versions'], $this->http->hasToken(), !empty($c['show_private']),
+            $c['json_sources'], $c['max_versions'], $this->http->hasToken(), !empty($c['show_private']), !empty($c['private_only']),
             $this->favoriteRepos(), isset($c['favorite_topic']) ? $c['favorite_topic'] : '',
         )));
     }
@@ -101,7 +108,8 @@ class MyExtrasCatalog
                 $this->cfg['include_branches'],
                 $this->cfg['max_versions'],
                 !empty($this->cfg['show_private']),
-                isset($this->cfg['favorite_topic']) ? $this->cfg['favorite_topic'] : ''
+                isset($this->cfg['favorite_topic']) ? $this->cfg['favorite_topic'] : '',
+                !empty($this->cfg['private_only'])
             );
             $gh->cacheBust = $bust;
             $sources[] = $gh;
@@ -257,7 +265,7 @@ class MyExtrasCatalog
             $state = 'pack_install';
             if (isset($map[$checkType]) && isset($installed[$map[$checkType]][$p['name_in_evo']])) {
                 $current = (string)$installed[$map[$checkType]][$p['name_in_evo']];
-                $state = ($current !== '' && version_compare($current, $latest, '<')) ? 'pack_update' : 'pack_reinstall';
+                $state = self::isOlder($current, $p['versions']) ? 'pack_update' : 'pack_reinstall';
             }
             // senza categoria: "Uncategorized", non il tipo (il tipo ha il suo filtro; categoria e filtro davano
             // conteggi diversi con lo stesso nome, es. "Modules")
@@ -288,6 +296,10 @@ class MyExtrasCatalog
                 // README: dal repository GitHub, oppure dal campo "readme" dei cataloghi JSON
                 'has_readme'      => strpos((string)$p['source'], 'github:') === 0 || !empty($p['readme'])
                     || MyExtrasGithubSource::githubRepo(isset($p['homepage']) ? $p['homepage'] : '') !== '',
+                // note dell'ultima release: dal catalogo (GitHub, campo "notes" dei JSON) o, per i JSON, dal repository
+                // GitHub indicato in homepage (lette al clic)
+                'has_notes'       => !empty($p['notes']) || (strpos((string)$p['source'], 'json:') === 0
+                    && MyExtrasGithubSource::githubRepo(isset($p['homepage']) ? $p['homepage'] : '') !== ''),
                 // immagine propria; senza: avatar del proprietario ("Missing image" = avatar) o immagine del tipo
                 'image'           => $ownImage !== '' ? $ownImage : ($avatarMode ? $avatar : ''),
                 'avatar'          => $avatarMode && $avatar !== '' && $ownImage !== '' ? $avatar : '',
@@ -370,5 +382,23 @@ class MyExtrasCatalog
     {
         $k = 'type_' . $type;
         return isset($lang[$k]) ? $lang[$k] : ucfirst($type);
+    }
+
+    /**
+     * La versione installata è più vecchia dell'ultima? Le versioni sono già dalla più recente per data: se quella
+     * installata è nell'elenco conta la posizione (dopo la prima = più vecchia), così una release numerata per errore
+     * non nasconde un aggiornamento. Se non c'è, confronto dei numeri come prima.
+     */
+    public static function isOlder($current, array $versions)
+    {
+        if ($current === '' || empty($versions)) {
+            return false;
+        }
+        foreach ($versions as $i => $v) {
+            if (version_compare($current, (string)$v['version'], '==')) {
+                return $i > 0;
+            }
+        }
+        return version_compare($current, (string)$versions[0]['version'], '<');
     }
 }

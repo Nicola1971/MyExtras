@@ -788,6 +788,12 @@ body.darkness .fancybox-skin { background: #262a30 !important; }
   background-size: 12px !important; background-position: right 9px center !important; }
 .myx .install_extras .btn { vertical-align: middle; border-radius: 4px; }
 .darkness.myx .install_extras select[name=link] { border-color: #414449 !important; }
+/* tema scuro: la tendina delle versioni non ha .form-control, quindi il tema non la colora (fondo bianco, testo grigio,
+   voci quasi illeggibili). Colori come la finestra dei dettagli; color-scheme per l'elenco aperto del browser. */
+.darkness.myx .install_extras select[name=link] { background-color: #2a2d35 !important; color: #ddd !important;
+  color-scheme: dark; }
+.darkness.myx .install_extras select[name=link] option { background-color: #2a2d35; color: #ddd; }
+.darkness.myx .install_extras select[name=link] option:checked { background-color: #414449; color: #fff; }
 /* pulsanti Installa / Reinstalla / Aggiorna alti quanto la tendina delle versioni (36 px) */
 .myx .install_extras .btn { height: 36px; padding: 0 14px !important; line-height: 34px; font-size: 14px; }
 .myx .install_extras .btn .curr { vertical-align: 1px; }

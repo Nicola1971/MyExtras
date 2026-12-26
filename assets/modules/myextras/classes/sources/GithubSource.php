@@ -25,14 +25,17 @@ class MyExtrasGithubSource
     private $maxVersions;
 
     private $includePrivate;
+    /** "Show your private repositories" = only: dagli account solo i privati (meno richieste API) */
+    private $privateOnly;
     private $favoriteTopic;
     /** Aggiornamento manuale: parametro "myx" sui manifest letti da raw.githubusercontent.com (cache CDN ~5 min) */
     public $cacheBust = false;
     /** Avvisi che non accorciano la durata della cache (es. repository indicato senza versioni) */
     public $notices = array();
 
-    public function __construct(MyExtrasHttp $http, array $users, array $repos, $topic, $includeBranches, $maxVersions = 10, $includePrivate = false, $favoriteTopic = '')
+    public function __construct(MyExtrasHttp $http, array $users, array $repos, $topic, $includeBranches, $maxVersions = 10, $includePrivate = false, $favoriteTopic = '', $privateOnly = false)
     {
+        $this->privateOnly = (bool)$privateOnly;
         $this->favoriteTopic = strtolower(trim((string)$favoriteTopic));
         $this->includePrivate = (bool)$includePrivate;
         $this->http = $http;
@@ -53,7 +56,8 @@ class MyExtrasGithubSource
         $repoInfos = array();
         $anyOk = false;
 
-        foreach ($this->users as $user) {
+        // con "only" gli account servono solo a scegliere di chi sono i privati: i loro pubblici non si leggono
+        foreach ($this->privateOnly ? array() : $this->users as $user) {
             $list = $this->listUserRepos($user);
             if ($list === null) {
                 $errors[] = 'GitHub (' . $user . '): ' . $this->http->describeError();
@@ -283,6 +287,7 @@ class MyExtrasGithubSource
                 'file'       => $file,
                 'accept'     => $accept,
                 'prerelease' => !empty($rel['prerelease']),
+                'notes'      => isset($rel['body']) ? (string)$rel['body'] : '',
             );
         }
 
@@ -326,7 +331,12 @@ class MyExtrasGithubSource
             }
             return false;
         }
+        // release: dalla più recente per data di pubblicazione, non per numero (una release numerata per errore,
+        // es. 2.0.41 del 2017 dopo la 2.0.6 del 2026, non diventa l'ultima). I tag senza data restano per numero.
+        $versions = self::sortByDate($versions);
         $versions = array_slice($versions, 0, $this->maxVersions);
+        // note dell'ultima release (pulsante "Release notes"); le altre non servono e non vanno in cache
+        $notes = self::takeNotes($versions);
 
         $image = isset($manifest['image']) ? trim((string)$manifest['image']) : '';
         if ($image !== '' && !preg_match('#^https?://#i', $image)) {
@@ -389,6 +399,7 @@ class MyExtrasGithubSource
             'favorite'     => (isset($manifest['favorite']) && self::toBool($manifest['favorite']))
                 || ($this->favoriteTopic !== '' && in_array($this->favoriteTopic, array_map('strtolower', isset($r['topics']) ? (array)$r['topics'] : array()), true)),
             'versions'     => $versions,
+            'notes'        => $notes,
         );
     }
 
@@ -559,6 +570,45 @@ class MyExtrasGithubSource
      * Data e ora "AAAA-MM-GG HH:MM:SS" per l'ordinamento: stessi formati di normalizeDate(), con l'ora se presente
      * ("2026-12-22T15:04:05Z", "22/12/2026 15:04", timestamp…); senza ora vale 00:00:00. Vuota se la data non è valida.
      */
+    /**
+     * Versioni dalla più recente per data e ora (campo datetime). Solo se tutte hanno una data: altrimenti l'ordine
+     * resta quello ricevuto (tag GitHub per numero, cataloghi JSON come li ha scritti l'autore). A parità di data
+     * resta l'ordine ricevuto.
+     */
+    /** Note dell'ultima versione (massimo 30.000 caratteri), tolte da tutte le versioni */
+    public static function takeNotes(array &$versions)
+    {
+        $notes = isset($versions[0]['notes']) ? trim((string)$versions[0]['notes']) : '';
+        foreach ($versions as &$v) {
+            unset($v['notes']);
+        }
+        unset($v);
+        return function_exists('mb_substr') ? mb_substr($notes, 0, 30000, 'UTF-8') : substr($notes, 0, 30000);
+    }
+
+    public static function sortByDate(array $versions)
+    {
+        foreach ($versions as $v) {
+            if (empty($v['datetime'])) {
+                return $versions;
+            }
+        }
+        $i = 0;
+        foreach ($versions as &$v) {
+            $v['_pos'] = $i++;
+        }
+        unset($v);
+        usort($versions, function ($a, $b) {
+            $c = strcmp($b['datetime'], $a['datetime']);
+            return $c !== 0 ? $c : $a['_pos'] - $b['_pos'];
+        });
+        foreach ($versions as &$v) {
+            unset($v['_pos']);
+        }
+        unset($v);
+        return $versions;
+    }
+
     public static function normalizeDateTime($raw)
     {
         $d = self::normalizeDate($raw);
