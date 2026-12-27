@@ -652,7 +652,7 @@ class MyExtras
         $raw = $repo !== '' ? MyExtrasGithubSource::$raw . '/' . $repo . '/HEAD/' : '';
         $md = isset($pkg['notes']) ? trim((string)$pkg['notes']) : '';
         if ($md === '' && strpos($pkg['source'], 'json:') === 0 && $repo !== '') {
-            $cache = MYX_WORK . 'notes-' . md5($pkg['id'] . '|' . $version) . '.html';
+            $cache = MYX_WORK . 'notes-' . md5($pkg['id'] . '|' . $version . '|' . MYX_VERSION) . '.html';
             if (is_file($cache) && filemtime($cache) > time() - 6 * 3600) {
                 $this->json(array('result' => true, 'version' => $version, 'html' => file_get_contents($cache)));
             }
@@ -680,9 +680,7 @@ class MyExtras
             require_once MYX_PATH . 'classes/lib/Parsedown.php';
         }
         $pd = new Parsedown();
-        if (method_exists($pd, 'setSafeMode')) {
-            $pd->setSafeMode(true);
-        }
+        // niente modalità sicura: l'HTML scritto nelle note si vede come su GitHub, ripulito da cleanReadme()
         $html = self::cleanReadme($pd->text($md), $raw, $base);
         if (isset($cache)) {
             @file_put_contents($cache, $html);

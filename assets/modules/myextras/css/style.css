@@ -752,6 +752,9 @@ body.darkness .fancybox-skin { background: #262a30 !important; }
 .myx-readme-body code { font-size: 90%; }
 .myx-readme-body table { border-collapse: collapse; margin: 0 0 12px; }
 .myx-readme-body th, .myx-readme-body td { padding: 4px 8px; border: 1px solid #ddd; }
+.myx-readme-body h1 { padding: 0; }
+.myx-readme-body ul { margin: 0 0 12px; padding-left: 24px; list-style: disc outside; } .myx-readme-body ol { margin: 0 0 12px; padding-left: 24px; list-style: decimal outside; }
+.myx-readme-body li { display: list-item; list-style: inherit; }
 .myx-readme-body h1 { font-size: 22px; } .myx-readme-body h2 { font-size: 18px; } .myx-readme-body h3 { font-size: 16px; }
 .darkness .myx-un-row { background: #30343c; border-color: #444; }
 .darkness .myx-un-filelist { border-color: #444; color: #aaa; }
