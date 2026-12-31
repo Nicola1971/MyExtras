@@ -79,7 +79,7 @@ class MyExtras
             // utenti che vedono gli extras dei repository privati (vuoto = tutti), indipendente dal precedente
             'private_users'    => array_map('strtolower', $list('private_users')),
             // copia tutte le cartelle del pacchetto (manager/, core/…), come l'Extras originale
-            'copy_all'         => $bool('copy_all', false),
+            'copy_all'         => $bool('copy_all', true),
             // riquadro delle fonti: hidden (solo il pulsante di aggiornamento), list (elenco), filter (filtro per fonte)
             'sources_display'  => (isset($p['sources_display']) && in_array($p['sources_display'], array('hidden', 'list', 'filter'), true))
                 ? $p['sources_display'] : 'hidden',
@@ -437,7 +437,15 @@ class MyExtras
             $inst->cleanup();
             $fail($this->lang['error_download'] . ': ' . $err);
         }
+        $inst->folders = $this->foldersChoice();
         if (!$inst->verifySha256(isset($version['sha256']) ? $version['sha256'] : '') || !$inst->unpack()) {
+            if ($inst->ask) {
+                $inst->cleanup();
+                if ($fast) {
+                    $this->json($this->askFolders($inst, $pkg['title']));
+                }
+                $this->htmlAskFolders($inst, $pkg['title']);
+            }
             $err = implode("\n", $inst->errors);
             $inst->cleanup();
             $fail($err);
@@ -501,6 +509,7 @@ class MyExtras
         $un = new MyExtrasUninstaller($this->modx, $this->cfg['copy_dirs']);
         $components = array();
         $files = array();
+        $other = array();
         $fromPackage = false;
         $zip = MYX_WORK . 'uninstall.zip';
         @unlink($zip);
@@ -510,6 +519,9 @@ class MyExtras
             if ($read) {
                 $components = $read['components'];
                 $files = $read['files'];
+                foreach (MyExtrasUninstaller::groupOther($read['other']) as $g) {
+                    $other[] = array('name' => $g['name'], 'files' => sprintf($this->lang['folders_files'], $g['n']));
+                }
                 $fromPackage = true;
             }
         }
@@ -532,6 +544,7 @@ class MyExtras
             'from_package' => $fromPackage,
             'components'   => $list,
             'files'        => $files,
+            'other'        => $other,
         ));
     }
 
@@ -811,7 +824,12 @@ class MyExtras
             $fail('Only ZIP files allowed');
         }
         $inst = new MyExtrasInstaller(MYX_WORK, $this->cfg['copy_dirs'], $this->cfg['copy_all']);
+        $inst->folders = $this->foldersChoice();
         if (!$inst->begin() || !move_uploaded_file($_FILES['install_file']['tmp_name'], $inst->zipPath()) || !$inst->unpack()) {
+            if ($inst->ask) {
+                $inst->cleanup();
+                $this->json($this->askFolders($inst, $name));
+            }
             $err = $inst->errors ? implode('<br>', array_map('htmlspecialchars', $inst->errors)) : $this->lang['error_upload'];
             $inst->cleanup();
             $fail($err);
@@ -827,6 +845,51 @@ class MyExtras
     }
 
     // ------------------------------------------------------------------ helper
+
+    /** Risposta sulle cartelle fuori da quelle consentite */
+    private function foldersChoice()
+    {
+        $c = isset($_REQUEST['folders']) ? (string)$_REQUEST['folders'] : '';
+        return $c === 'allowed' ? $c : '';
+    }
+
+    /** Avviso per store.js: niente è stato ancora copiato nel sito */
+    private function askFolders(MyExtrasInstaller $inst, $title)
+    {
+        $list = array();
+        foreach ($inst->outside as $name => $n) {
+            $list[] = array('name' => $name . '/', 'files' => sprintf($this->lang['folders_files'], $n));
+        }
+        return array(
+            'result'  => false,
+            'ask'     => 'folders',
+            'title'   => $title,
+            'folders' => $list,
+            'allowed' => implode(', ', array_map(function ($d) { return trim($d, '/\\ ') . '/'; }, $this->cfg['copy_dirs'])),
+            'error'   => sprintf($this->lang['folders_intro'], implode(', ', array_column($list, 'name'))),
+        );
+    }
+
+    /** Lo stesso avviso nella finestra dell'installer con opzioni */
+    private function htmlAskFolders(MyExtrasInstaller $inst, $title)
+    {
+        if (ob_get_level() > 0) {
+            ob_clean();
+        }
+        $q = $this->askFolders($inst, $title);
+        $e = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); };
+        $items = '';
+        foreach ($q['folders'] as $f) {
+            $items .= '<li><strong>' . $e($f['name']) . '</strong> (' . $e($f['files']) . ')</li>';
+        }
+        echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>MyExtras</title><link rel="stylesheet" type="text/css" href="'
+            . $e($this->modx->config['site_url'] . MYX_URL . 'installer/style.css?v=' . MYX_VERSION) . '"></head>'
+            . '<body class="myx-inst' . (myextras_theme_class($this->modx) === 'darkness' ? ' darkness' : '') . '"><div class="myx-inst-wrap" style="border-top-width:0">'
+            . '<h2>' . $e($title) . '</h2><p>' . $e($this->lang['folders_text']) . '</p><ul>' . $items . '</ul><p>' . $e($this->lang['folders_hint']) . '</p>'
+            . '<p><button type="button" class="myx-btn-light" onclick="location.href=location.href.replace(/&amp;folders=[^&amp;]*/, \'\')+\'&amp;folders=allowed\'">' . $e(sprintf($this->lang['folders_allowed'], $q['allowed'])) . '</button> '
+            . '<button type="button" class="myx-btn-light" onclick="parent.jQuery.fancybox.close()">' . $e($this->lang['uninst_cancel']) . '</button></p></div></body></html>';
+        exit;
+    }
 
     /** Dimensione massima di un upload in byte (il minore tra upload_max_filesize e post_max_size; 0 = nessun limite) */
     private function uploadLimit()
@@ -1108,7 +1171,7 @@ class MyExtras
         $keys = array('install', 'reinstall', 'update', 'installed', 'installed2', 'alert_overwrite', 'more', 'version',
             'date', 'author', 'downloads', 'homepage', 'no_packages', 'loading', 'install_error', 'install_ok', 'catalog_updated',
             'from_cache', 'type_snippet', 'type_plugin', 'type_module', 'type_bundle', 'install_options', 'install_options_hint', 'type_other', 'type_chunk', 'type_template', 'type_tv', 'updating_catalog',
-            'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'src_users', 'src_repos', 'src_json', 'new_extras', 'all_types', 'also_in', 'uninstall', 'uninst_title', 'uninst_intro', 'uninst_preparing', 'uninst_no_archive', 'uninst_components', 'uninst_none', 'uninst_copies', 'uninst_files', 'uninst_remove_files', 'uninst_files_hint', 'uninst_confirm', 'uninst_cancel', 'uninst_tv_used', 'uninst_tpl_used', 'uninst_tv_confirm', 'uninst_nothing', 'uninst_done', 'uninst_skipped', 'uninst_backup', 'uninst_make_backup', 'uninst_failed', 'readme', 'readme_missing', 'loading', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done', 'readonly_notice', 'error_upload_size', 'release_notes', 'notes_missing');
+            'favorites', 'featured', 'installed_version', 'source', 'close', 'all_sources', 'src_users', 'src_repos', 'src_json', 'new_extras', 'all_types', 'also_in', 'uninstall', 'uninst_title', 'uninst_intro', 'uninst_preparing', 'uninst_no_archive', 'uninst_components', 'uninst_none', 'uninst_copies', 'uninst_files', 'uninst_remove_files', 'uninst_files_hint', 'uninst_confirm', 'uninst_cancel', 'uninst_tv_used', 'uninst_tpl_used', 'uninst_tv_confirm', 'uninst_nothing', 'uninst_done', 'uninst_skipped', 'uninst_backup', 'uninst_make_backup', 'uninst_failed', 'readme', 'readme_missing', 'loading', 'install_favorites', 'install_favorites_confirm', 'install_favorites_skipped', 'install_favorites_none', 'install_favorites_done', 'readonly_notice', 'error_upload_size', 'release_notes', 'notes_missing', 'folders_text', 'folders_hint', 'folders_allowed', 'folders_skipped', 'uninst_other', 'uninst_other_hint');
         $out = array();
         foreach ($keys as $k) {
             $out[$k] = isset($this->lang[$k]) ? $this->lang[$k] : $k;

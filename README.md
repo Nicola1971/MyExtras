@@ -27,7 +27,9 @@ publishes them, MyExtras installs them.
 - **Fast catalog**: opens from the cache, refreshes in the background, respects the GitHub API limits.
 - **Search, sorting and filters** by name, release date, element type and source.
 - **Client sites**: only the users you choose can install and uninstall; the others see the catalog read-only.
-- **Safer installation** than the original: only packages listed in the catalog, only the allowed folders copied.
+- **Safer installation**: only packages listed in the catalog. Documentation and test folders of the packages are not copied.
+  When you give a client access to the module, set *Allow packages to install outside the allowed folders* to
+  **no**: only `assets/` is copied, and MyExtras lists the other folders of a package, e.g. `manager/`, before installing it.
 - **Dashboard widget**: separate package, [DashboardMyExtras](https://www.tattoocms.it/extras/dashboard-widgets/dashboardmyextras.html).
 - **Coexists with Extras**: own folder, cache and GUID.
 - Interface in English, Italian, German, Spanish, French, Dutch, Russian and Ukrainian.

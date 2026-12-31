@@ -536,6 +536,11 @@ var MyX = {
                     + e(L.uninst_remove_files.replace('%d', res.files.length)) + '</b><br><small class="myx-muted">' + e(L.uninst_files_hint) + '</small></span></label>'
                     + '<div class="myx-un-filelist">' + $.map(res.files, function (f) { return e(f); }).join('<br>') + '</div>';
             }
+            // file fuori dalle cartelle consentite (es. il tema in manager/): non si toccano, ma chi disinstalla deve saperlo
+            var other = !res.other || !res.other.length ? '' : '<h4>' + e(L.uninst_other) + '</h4><ul class="myx-un-other">'
+                + $.map(res.other, function (f) { return '<li><strong>' + e(f.name) + '</strong> <span class="myx-muted">(' + e(f.files) + ')</span></li>'; }).join('')
+                + '</ul><p><small class="myx-muted">' + e(L.uninst_other_hint) + '</small></p>';
+            html += other;
             html += '<label class="myx-un-row myx-un-backup-row"><input type="checkbox" class="myx-un-backup"> <span>' + e(L.uninst_make_backup) + '</span></label>';
             html += '<div class="myx-modal-foot myx-un-foot"><button type="button" class="btn btn-secondary myx-un-cancel">' + e(L.uninst_cancel) + '</button> '
                 + '<button type="button" class="btn btn-danger myx-un-go"><i class="fa fa-trash"></i> ' + e(L.uninst_confirm) + '</button></div>';
@@ -555,6 +560,7 @@ var MyX = {
                     if (r.errors && r.errors.length) { out += '<p class="myx-un-warn">' + e(L.uninst_failed) + ': ' + e(r.errors.join(', ')) + '</p>'; }
                     if (r.error) { out += '<div class="alert alert-danger">' + e(r.error) + '</div>'; }
                     if (r.backup) { out += '<p class="myx-muted"><small>' + e(L.uninst_backup.replace('%s', r.backup)) + '</small></p>'; }
+                    if (r.removed && r.removed.length || r.files) { out += other; }
                     body.html(out + '<div class="myx-modal-foot"><button type="button" class="btn btn-secondary myx-un-cancel">' + e(L.close) + '</button></div>');
                     body.find('.myx-un-cancel').on('click', MyX.closeModal);
                     MyX.reloadOnClose = true;   // l'elenco si aggiorna alla chiusura (ricaricandolo ora si chiuderebbe l'esito)
@@ -566,6 +572,11 @@ var MyX = {
     closeModal: function () {
         $('.myx-modal-overlay').remove();
         $(document).off('keydown.myxmodal');
+        if (MyX.onClose) {
+            var closed = MyX.onClose;
+            MyX.onClose = null;
+            closed();
+        }
         if (MyX.reloadOnClose) {
             MyX.reloadOnClose = false;
             MyX.load(false);
@@ -588,15 +599,34 @@ var MyX = {
         $('#myx_fav_box .myx-fav-count').text('(' + n + ')');
     },
 
-    /** Installazione veloce via AJAX; cb(ok, errore) */
-    installRequest: function (id, ver, cb) {
+    /** Il pacchetto ha cartelle fuori da quelle consentite (es. manager/): cb('allowed' | '' se si annulla) */
+    askFolders: function (res, cb) {
+        var L = MyX.L, e = MyX.esc, answer = '';
+        var m = MyX.openModal(MyX.modalShell('myx-folders', res.title, '<div class="alert alert-warning"><i class="fa fa-exclamation-triangle"></i> ' + e(L.folders_text) + '</div><ul>'
+            + $.map(res.folders, function (f) { return '<li><strong>' + e(f.name) + '</strong> <span class="myx-muted">(' + e(f.files) + ')</span></li>'; }).join('') + '</ul>'
+            + '<p>' + e(L.folders_hint) + '</p><div class="myx-modal-foot myx-un-foot"><button type="button" class="btn btn-secondary" data-folders="">' + e(L.uninst_cancel) + '</button> '
+            + '<button type="button" class="btn btn-secondary" data-folders="allowed">' + e(L.folders_allowed.replace('%s', res.allowed)) + '</button></div>'));
+        MyX.onClose = function () { cb(answer); };
+        m.find('[data-folders]').on('click', function () { answer = $(this).attr('data-folders'); MyX.closeModal(); });
+    },
+
+    /** Installazione veloce via AJAX; cb(ok, errore): errore null se si annulla */
+    installRequest: function (id, ver, cb, folders) {
         var q = '&action=install&method=fast&pkg=' + encodeURIComponent(id) + '&ver=' + encodeURIComponent(ver) + '&token=' + encodeURIComponent(MyX.token);
         $.ajax({
             url: MyX.base() + q,
             type: 'POST',
-            data: { method: 'fast', token: MyX.token },
+            data: { method: 'fast', token: MyX.token, folders: folders || '' },
             dataType: 'json',
-            success: function (res) { cb(!!(res && res.result), res && res.error ? res.error : ''); },
+            success: function (res) {
+                if (res && res.ask === 'folders' && !folders) {
+                    MyX.askFolders(res, function (choice) {
+                        if (choice) { MyX.installRequest(id, ver, cb, choice); } else { cb(false, null); }
+                    });
+                    return;
+                }
+                cb(!!(res && res.result), res && res.error ? res.error : '');
+            },
             error: function (xhr) { cb(false, 'HTTP ' + xhr.status + ' ' + (xhr.responseText || '').replace(/<[^>]+>/g, '').substr(0, 300)); }
         });
     },
@@ -626,7 +656,7 @@ var MyX = {
             var row = $('<div><i class="fa fa-spinner fa-spin"></i> ' + MyX.esc(it.title + ' ' + it.version) + '</div>').appendTo(status);
             MyX.installRequest(it.id, it.version, function (ok, err) {
                 row.html(ok ? '<span class="ok"><i class="fa fa-check"></i> ' + MyX.esc(it.title + ' ' + it.version) + '</span>'
-                            : '<span class="ko"><i class="fa fa-times"></i> ' + MyX.esc(it.title) + ': ' + MyX.esc(err) + '</span>');
+                            : '<span class="ko"><i class="fa fa-times"></i> ' + MyX.esc(it.title) + ': ' + MyX.esc(err === null ? MyX.L.folders_skipped : err) + '</span>');
                 next();
             });
         };
@@ -672,6 +702,7 @@ var MyX = {
         MyX.installRequest(id, ver, function (ok, err) {
             el.find('.loader').hide();
             $('.item_list .catalog_item').removeClass('blocked');
+            if (err === null) { return; } // annullata alla domanda sulle cartelle: nel sito non è cambiato nulla
             if (!ok) {
                 alert(MyX.L.install_error + ':\n\n' + (err || '?'));
                 return;
@@ -696,12 +727,15 @@ var MyX = {
                 return;
             }
             $('#install_file_resp').html('');
+            var send = function (folders) {
+            var data = new FormData($('#install_file_form')[0]);
+            if (folders) { data.append('folders', folders); }
             $('#install_file_prg').fadeIn();
             $('#install_file_btn').fadeOut();
             $.ajax({
                 url: MyX.base() + '&action=install_file&method=fast',
                 type: 'POST',
-                data: new FormData($('#install_file_form')[0]),
+                data: data,
                 cache: false, contentType: false, processData: false,
                 xhr: function () {
                     var x = $.ajaxSettings.xhr();
@@ -713,6 +747,15 @@ var MyX = {
                     return x;
                 }
             }).always(function (resp) {
+                if (resp && resp.ask === 'folders') {
+                    MyX.askFolders(resp, function (choice) {
+                        if (choice) { send(choice); return; }
+                        $('#install_file_resp').html(MyX.esc(file.name) + '<br>' + MyX.esc(MyX.L.folders_skipped));
+                        $('#install_file_prg').fadeOut().attr({ value: 0 });
+                        $('#install_file_btn').fadeIn();
+                    });
+                    return;
+                }
                 var text = typeof resp === 'string' ? resp : (resp && resp.responseText) || '';
                 $('#install_file_resp').html(MyX.esc(file.name) + '<br>' + text);
                 $('#install_file_prg').fadeOut().attr({ value: 0 });
@@ -721,6 +764,8 @@ var MyX = {
                 file = null;
                 MyX.load(false);
             });
+            };
+            send('');
         });
     }
 };

@@ -8,8 +8,8 @@
  *     install/assets/snippets/*.tpl, plugins/*.tpl, modules/*.tpl, chunks/*.tpl, templates/*.tpl, tvs/*.tpl
  *                                  → letti dall'installer (non copiati nel sito)
  *
- * Diversamente dallo Store originale, nella root del sito vengono copiate solo
- * le cartelle consentite (copy_dirs, default "assets"): .github/, docs/, src/ ecc. restano fuori.
+ * Nella root del sito vengono copiate le cartelle consentite (copy_dirs, default "assets") e, con copy_all, anche
+ * le altre (es. manager/). Con copy_all = no chi installa viene avvisato. .github/, docs/, src/ ecc. restano fuori.
  */
 class MyExtrasInstaller
 {
@@ -20,6 +20,14 @@ class MyExtrasInstaller
     private $copyDirs;
     /** "Allow packages to install outside the allowed folders": tutte le cartelle del pacchetto, come l'Extras originale */
     private $copyAll;
+    /** Risposta di chi installa: '' = non ancora avvisato, 'allowed' = va bene copiare solo le cartelle consentite */
+    public $folders = '';
+    /** Cartelle dei pacchetti che non servono al sito: mai copiate, se non sono tra quelle consentite */
+    public static $ignore = array('__macosx', 'doc', 'docs', 'documentation', 'test', 'tests', 'example', 'examples', 'demo', 'screenshot', 'screenshots', 'src', 'tools', 'node_modules');
+    /** Cartelle del pacchetto fuori da quelle consentite: nome => numero di file */
+    public $outside = array();
+    /** unpack() si è fermato, senza copiare nulla, perché chi installa va prima avvisato */
+    public $ask = false;
 
     public function __construct($workDir, array $copyDirs, $copyAll = false)
     {
@@ -122,20 +130,23 @@ class MyExtrasInstaller
             return false;
         }
 
+        // cartelle fuori da quelle consentite (es. manager/ di un tema): si avvisa, prima di copiare qualunque file
+        $this->outside = $this->outsideFolders($root);
+        if ($this->outside && !$this->copyAll && $this->folders === '') {
+            $this->ask = true;
+            self::removeFolder($tmp);
+            return false;
+        }
+
         // 1) tutto il pacchetto nella cartella letta dall'installer
         self::copyTree($root, $this->installPath());
 
-        // 2) nella root del sito: tutte le cartelle del pacchetto (tranne install/ e quelle nascoste, es. .github)
+        // 2) nella root del sito: tutte le cartelle del pacchetto (tranne install/, quelle nascoste e quelle di documentazione e test)
         //    se l'opzione è attiva, altrimenti solo le cartelle consentite. I file nella radice (README, LICENSE,
         //    evo-extra.json…) non vengono copiati.
         $dirs = $this->copyDirs;
         if ($this->copyAll) {
-            $dirs = array();
-            foreach (array_diff(scandir($root), array('.', '..')) as $e) {
-                if ($e[0] !== '.' && $e !== '__MACOSX' && is_dir($root . '/' . $e)) {
-                    $dirs[] = $e;
-                }
-            }
+            $dirs = array_merge($dirs, array_map('strval', array_keys($this->outside)));
         }
         foreach ($dirs as $dir) {
             $dir = trim($dir, "/\\ \t");
@@ -143,18 +154,48 @@ class MyExtrasInstaller
                 continue;
             }
             if (is_dir($root . '/' . $dir)) {
-                $this->copied += self::copyTree($root . '/' . $dir, MODX_BASE_PATH . $dir, $this->errors);
+                $this->copied += self::copyTree($root . '/' . $dir, MODX_BASE_PATH . self::target($dir), $this->errors);
             }
         }
         self::removeFolder($tmp);
         return empty($this->errors);
     }
 
+    /** La cartella del manager può avere un altro nome */
+    public static function target($dir)
+    {
+        return $dir === 'manager' && defined('MGR_DIR') && MGR_DIR !== '' ? MGR_DIR : $dir;
+    }
+
+    /** Cartelle del pacchetto che non verrebbero copiate; esclude quelle che non servono al sito (documentazione, test…) */
+    private function outsideFolders($root)
+    {
+        $allowed = array('install');
+        foreach ($this->copyDirs as $d) {
+            $allowed[] = strtolower(trim($d, "/\\ \t"));
+        }
+        $out = array();
+        foreach (array_diff(scandir($root), array('.', '..')) as $e) {
+            $name = strtolower($e);
+            if ($e[0] === '.' || !is_dir($root . '/' . $e) || in_array($name, $allowed, true) || in_array($name, self::$ignore, true)) {
+                continue;
+            }
+            $n = 0;
+            foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/' . $e, FilesystemIterator::SKIP_DOTS)) as $f) {
+                $n += $f->isFile() ? 1 : 0;
+            }
+            if ($n) {
+                $out[$e] = $n;
+            }
+        }
+        return $out;
+    }
+
     /** La radice è la cartella che contiene assets/ o install/ (al massimo un livello sotto). */
     private function findRoot($tmp)
     {
-        // con l'opzione attiva vale anche un pacchetto di sole patch del manager o di Evo 3 (manager/, core/)
-        $tops = $this->copyAll ? array('assets', 'install', 'manager', 'core') : array('assets', 'install');
+        // vale anche un pacchetto di sole patch del manager o di Evo 3 (manager/, core/): senza l'opzione attiva si avvisa
+        $tops = array('assets', 'install', 'manager', 'core');
         $has = function ($dir) use ($tops) {
             foreach ($tops as $t) {
                 if (is_dir($dir . '/' . $t)) {

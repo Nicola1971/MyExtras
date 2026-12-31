@@ -40,7 +40,8 @@ class MyExtrasUninstaller
 
     /**
      * Componenti e file di un pacchetto ZIP, senza estrarlo.
-     * @return array|null ['components' => [[type, name]], 'files' => [percorsi relativi al sito]]
+     * @return array|null ['components' => [[type, name]], 'files' => [percorsi relativi al sito],
+     *                    'other' => [file fuori dalle cartelle consentite, es. manager/: mai cancellati, solo segnalati]]
      */
     public function readZip($zipPath)
     {
@@ -58,16 +59,17 @@ class MyExtrasUninstaller
         // radice: '' oppure l'unica cartella che contiene assets/ o install/
         $root = '';
         foreach ($names as $n) {
-            if (preg_match('#^([^/]+/)(assets|install)/#', $n, $m)) {
-                $root = $m[1];
+            if (preg_match('#^(assets|install|manager|core)/#', $n)) {
+                $root = '';
                 break;
             }
-            if (preg_match('#^(assets|install)/#', $n)) {
-                break;
+            if ($root === '' && preg_match('#^([^/]+/)(assets|install|manager|core)/#', $n, $m)) {
+                $root = $m[1];
             }
         }
         $components = array();
         $files = array();
+        $other = array();
         foreach ($names as $n) {
             if ($root !== '' && strpos($n, $root) !== 0) {
                 continue;
@@ -86,12 +88,43 @@ class MyExtrasUninstaller
             foreach ($this->copyDirs as $d) {
                 if (strpos($rel, $d . '/') === 0) {
                     $files[] = $rel;
-                    break;
+                    continue 2;
                 }
+            }
+            $top = strpos($rel, '/') ? substr($rel, 0, strpos($rel, '/')) : '';
+            if ($top !== '' && $top[0] !== '.' && strtolower($top) !== 'install' && !in_array(strtolower($top), MyExtrasInstaller::$ignore, true)) {
+                $other[] = MyExtrasInstaller::target($top) . substr($rel, strlen($top));
             }
         }
         $zip->close();
-        return array('components' => $components, 'files' => $files);
+        return array('components' => $components, 'files' => $files, 'other' => $other);
+    }
+
+    /**
+     * File del pacchetto che restano nel sito, raggruppati per cartella: [['name' => 'manager/media/style/Tema/', 'n' => 200]]
+     * Per ogni cartella principale si indica la parte di percorso comune a tutti i file.
+     */
+    public static function groupOther(array $files)
+    {
+        $groups = array();
+        foreach ($files as $f) {
+            if (is_file(MODX_BASE_PATH . $f)) {
+                $groups[substr($f, 0, strpos($f, '/'))][] = explode('/', dirname($f));
+            }
+        }
+        $out = array();
+        foreach ($groups as $dirs) {
+            $common = $dirs[0];
+            foreach ($dirs as $d) {
+                $i = 0;
+                while ($i < count($common) && isset($d[$i]) && $d[$i] === $common[$i]) {
+                    $i++;
+                }
+                $common = array_slice($common, 0, $i);
+            }
+            $out[] = array('name' => implode('/', $common) . '/', 'n' => count($dirs));
+        }
+        return $out;
     }
 
     /** Nome dell'elemento: prima riga del docblock, come nell'installer di Evo */

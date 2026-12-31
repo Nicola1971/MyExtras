@@ -844,3 +844,7 @@ body.myx-readonly .pack_update .myx-ro-state, body.myx-readonly .pack_reinstall 
 body.myx-readonly .pack_reinstall .myx-ro-ver { display: none; }
 body.myx-readonly .pack_update .myx-ro-state { color: #f0ad4e; }
 .myx .myx-readonly-note { margin: 0 25px 10px 20px !important; }
+
+/* cartelle fuori da quelle consentite: avviso prima dell'installazione, file che restano dopo la disinstallazione */
+.myx-folders .myx-modal-body ul, .myx-un-other { margin: 0 0 12px; padding: 0 0 0 20px; list-style: disc; }
+.myx-folders .myx-modal-body li, .myx-un-other li { overflow-wrap: anywhere; }
