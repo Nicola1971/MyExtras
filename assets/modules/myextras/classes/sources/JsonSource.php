@@ -114,8 +114,8 @@ class MyExtrasJsonSource
                 'description'  => isset($p['description']) ? (string)$p['description'] : '',
                 'type'         => $type,
                 'name_in_evo'  => MyExtrasGithubSource::nameInEvo($p, isset($p['title']) ? (string)$p['title'] : ''),
-                'element_type' => (isset($p['element_type']) && ($et = MyExtrasGithubSource::normalizeType($p['element_type'])) !== 'other') ? $et : '',
-                'category'     => !empty($p['category']) ? (string)$p['category'] : $typeLabel,
+                'element_type' => (isset($p['element_type']) && ($et = MyExtrasGithubSource::normalizeType($p['element_type'])) !== 'other') ? $et : MyExtrasGithubSource::defaultElement($type),
+                'category'     => !empty($p['category']) ? (string)$p['category'] : ($type === 'theme' ? 'Manager Themes' : $typeLabel),
                 'author'       => isset($p['author']) ? (string)$p['author'] : '',
                 'homepage'     => MyExtrasGithubSource::usableUrl($homepage) ? $homepage : '',
                 // README facoltativo (URL di un file Markdown), mostrato dal pulsante README

@@ -52,6 +52,7 @@ $_Lang['type_snippet'] = 'Snippet';
 $_Lang['type_plugin'] = 'Plugin';
 $_Lang['type_module'] = 'Moduli';
 $_Lang['type_other'] = 'Altro';
+$_Lang['type_theme'] = 'Temi del manager';
 $_Lang['type_bundle'] = 'Bundle';
 $_Lang['type_chunk'] = 'Chunk';
 $_Lang['type_template'] = 'Template';

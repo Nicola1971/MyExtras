@@ -352,7 +352,7 @@ class MyExtrasGithubSource
         }
         $title = isset($manifest['name']) ? (string)$manifest['name'] : $r['name'];
         $nameInEvo = self::nameInEvo($manifest, $title);
-        $elementType = (isset($manifest['element_type']) && ($et = self::normalizeType($manifest['element_type'])) !== 'other') ? $et : '';
+        $elementType = (isset($manifest['element_type']) && ($et = self::normalizeType($manifest['element_type'])) !== 'other') ? $et : self::defaultElement($type);
 
         // senza "type" nel manifest (o senza manifest): tipo e nome ricavati dai .tpl del repository, per riconoscere
         // l'extra installato e i suoi aggiornamenti. Si rifà solo quando il repository riceve nuovi commit.
@@ -385,7 +385,7 @@ class MyExtrasGithubSource
             'name_in_evo'  => $nameInEvo,
             'element_type' => $elementType,
             'detect'       => $detect,   // risultato dell'analisi dei .tpl (riusato finché il repository non cambia)
-            'category'     => !empty($manifest['category']) ? (string)$manifest['category'] : $typeLabel,
+            'category'     => !empty($manifest['category']) ? (string)$manifest['category'] : ($type === 'theme' ? 'Manager Themes' : $typeLabel),
             'author'       => isset($manifest['author']) ? (string)$manifest['author'] : $r['owner']['login'],
             'homepage'     => $r['html_url'],
             'private'      => !empty($r['private']),
@@ -528,6 +528,12 @@ class MyExtrasGithubSource
             ? $m[1] . '/' . $m[2] : '';
     }
 
+    /** Elemento da cercare tra quelli installati, se il manifest non lo dice: un tema si riconosce dal suo plugin */
+    public static function defaultElement($type)
+    {
+        return $type === 'theme' ? 'plugin' : '';
+    }
+
     public static function normalizeType($raw, &$label = null)
     {
         $label = trim((string)$raw);
@@ -539,6 +545,7 @@ class MyExtrasGithubSource
             'package' => 'bundle', 'packages' => 'bundle',
             'chunk' => 'chunk', 'chunks' => 'chunk', 'template' => 'template', 'templates' => 'template',
             'tv' => 'tv', 'tvs' => 'tv', 'template variable' => 'tv', 'template variables' => 'tv',
+            'theme' => 'theme', 'themes' => 'theme', 'manager theme' => 'theme', 'manager themes' => 'theme',
             'other' => 'other', '' => 'other',
         );
         if (isset($map[$t])) {

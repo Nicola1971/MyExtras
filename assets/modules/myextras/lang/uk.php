@@ -52,6 +52,7 @@ $_Lang['type_snippet'] = 'Сніпети';
 $_Lang['type_plugin'] = 'Плагіни';
 $_Lang['type_module'] = 'Модулі';
 $_Lang['type_other'] = 'Інше';
+$_Lang['type_theme'] = 'Теми менеджера';
 $_Lang['type_bundle'] = 'Набори';
 $_Lang['type_chunk'] = 'Чанки';
 $_Lang['type_template'] = 'Шаблони';

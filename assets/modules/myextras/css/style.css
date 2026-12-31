@@ -775,6 +775,7 @@ body.darkness .fancybox-skin { background: #262a30 !important; }
 .myx-tile-module   { --tile-a: #e8833a; --tile-b: #c2651f; }
 .myx-tile-template { --tile-a: #1aa3b5; --tile-b: #127a88; }
 .myx-tile-tv       { --tile-a: #d4477f; --tile-b: #a83262; }
+.myx-tile-theme    { --tile-a: #4a5fd0; --tile-b: #3443a0; }
 .myx-tile-bundle   { --tile-a: #4f5b6b; --tile-b: #343d49; }
 .myx-tile-other    { --tile-a: #8a929e; --tile-b: #646b76; }
 

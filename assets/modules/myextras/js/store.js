@@ -243,7 +243,7 @@ var MyX = {
 
     /** Tendina dei tipi: solo i tipi presenti nel catalogo; nascosta se ce n'è uno solo */
     renderTypes: function () {
-        var order = ['snippet', 'chunk', 'plugin', 'module', 'template', 'tv', 'bundle', 'other'], seen = {}, list = [];
+        var order = ['snippet', 'chunk', 'plugin', 'module', 'template', 'tv', 'theme', 'bundle', 'other'], seen = {}, list = [];
         $.each(MyX.items, function (i, it) { if (!seen[it.type]) { seen[it.type] = 1; list.push(it.type); } });
         list.sort(function (a, b) {
             var x = order.indexOf(a), y = order.indexOf(b);
@@ -365,7 +365,7 @@ var MyX = {
     /** Immagine predefinita del tipo: riquadro colorato con l'icona del tipo (stesse proporzioni delle immagini, 2:1) */
     typeTile: function (type, small) {
         var icons = { snippet: 'fa-code', chunk: 'fa-th-large', plugin: 'fa-plug', module: 'fa-cube', template: 'fa-columns',
-            tv: 'fa-list-alt', bundle: 'fa-archive' };
+            tv: 'fa-list-alt', theme: 'fa-paint-brush', bundle: 'fa-archive' };
         var t = icons[type] ? type : 'other';
         // il tipo è già scritto nel badge della scheda: nel riquadro solo l'icona
         return $('<div class="myx-type-tile myx-tile-' + t + (small ? ' myx-tile-small' : '') + '" title="' + MyX.esc(MyX.typeLabel(type || 'other')) + '">'

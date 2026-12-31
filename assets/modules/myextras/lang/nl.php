@@ -52,6 +52,7 @@ $_Lang['type_snippet'] = 'Snippets';
 $_Lang['type_plugin'] = 'Plugins';
 $_Lang['type_module'] = 'Modules';
 $_Lang['type_other'] = 'Overige';
+$_Lang['type_theme'] = 'Managerthema\'s';
 $_Lang['type_bundle'] = 'Bundels';
 $_Lang['type_chunk'] = 'Chunks';
 $_Lang['type_template'] = 'Templates';
