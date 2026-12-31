@@ -67,6 +67,7 @@ echo '<!DOCTYPE html>
 <link rel="stylesheet" href="'.$modx->config['site_url'].'assets/modules/myextras/installer/style.css?v='.urlencode((string)$myxVer).'" type="text/css" media="screen" /></head>
 <body class="myx-inst'.($myxDark ? ' darkness' : '').'">
 <script>try { (function (b, p) { if (!p || p === b) { return; } if (p.classList.contains("darkness")) { b.classList.add("darkness"); } else { b.classList.remove("darkness"); } })(document.body, window.parent.document.body); } catch (e) {}</script>
+<script>(function () { function colors() { try { var b = document.body, p = window.parent.document.body; if (!p || p === b) { return; } var s = window.parent.getComputedStyle(p); ["--evo-accent", "--evo-accent-text", "--evo-accent-soft"].forEach(function (n) { var v = s.getPropertyValue(n).trim(); if (v) { b.style.setProperty(n, v); } }); } catch (e) {} } colors(); window.addEventListener("storage", function () { setTimeout(colors, 100); }); })();</script>
 <script>window.addEventListener("storage", function (e) { if (e.key === "EVO_themeMode" || e.key === "MODX_themeMode") { document.body.classList.toggle("darkness", e.newValue === "4"); } });</script>
 <div id="contentarea"><div class="myx-inst-wrap">';
 

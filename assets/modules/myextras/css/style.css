@@ -168,7 +168,7 @@ body {
 }
 
 .item_list .catalog_item .item_content:hover {
-  border: 1px solid #3697cd;
+  border: 1px solid var(--evo-accent, #3697cd);
 }
 
 .row-category H3 {
@@ -323,7 +323,7 @@ nav ul li {
 .info .version:before {
   font-family: 'Font Awesome 5 Free';
   font-style: normal;
-  color: #3697cd;
+  color: var(--evo-accent-text, #3697cd);
   padding: 0 5px 0 0;
   content: '\f021 ';
   font-weight: bold;
@@ -332,7 +332,7 @@ nav ul li {
 .info .autor:before {
   font-family: 'Font Awesome 5 Free';
   font-style: normal;
-  color: #3697cd;
+  color: var(--evo-accent-text, #3697cd);
   padding: 0 5px 0 0;
   content: '\f007';
   font-weight: bold;
@@ -341,7 +341,7 @@ nav ul li {
 .info .date:before {
   font-family: 'Font Awesome 5 Free';
   font-style: normal;
-  color: #3697cd;
+  color: var(--evo-accent-text, #3697cd);
   padding: 0 5px 0 0;
   content: '\f017 ';
   font-weight: bold;
@@ -350,8 +350,8 @@ nav ul li {
 .info .download:before {
   font-family: 'Font Awesome 5 Free';
   font-style: normal;
-  color: #3697cd;
-  color: #3697cd;
+  color: var(--evo-accent-text, #3697cd);
+  color: var(--evo-accent-text, #3697cd);
   padding: 0 5px 0 0;
   content: '\f019';
   font-weight: bold;
@@ -402,7 +402,7 @@ textarea:focus,
 select:focus {
   outline: none;
   background: #fff;
-  border-color: #3697cd;
+  border-color: var(--evo-accent, #3697cd);
 }
 
 input#store_search {
@@ -412,7 +412,7 @@ input#store_search {
 }
 
 input#store_search:focus {
-  border-color: #3697cd!important;
+  border-color: var(--evo-accent, #3697cd)!important;
 }
 
 .error {
@@ -470,7 +470,7 @@ body,
 
 .bt-active,
 .dark .bt-active {
-  color: #3697cd;
+  color: var(--evo-accent-text, #3697cd);
   box-shadow: none;
 }
 
@@ -575,25 +575,25 @@ progress#install_file_prg {
 #myx_fav_status .ko { color: #a94442; }
 
 /* ---- MyExtras: stile distinto da Extras ---- */
-.myx { --myx-accent: #0e80cb; --myx-accent-soft: rgba(14, 128, 203, .09); }
-.myx.darkness { --myx-accent: #4fb0ee; --myx-accent-soft: rgba(79, 176, 238, .14); }
+.myx { --myx-accent: var(--evo-accent-text, #0e80cb); --myx-edge: var(--evo-accent, #0e80cb); --myx-accent-soft: var(--evo-accent-soft, rgba(14, 128, 203, .09)); }
+.myx.darkness { --myx-accent: var(--evo-accent-text, #4fb0ee); --myx-edge: var(--evo-accent, #4fb0ee); --myx-accent-soft: var(--evo-accent-soft, rgba(79, 176, 238, .14)); }
 
-.myx .pagetitle { margin: 0 25px 15px 20px; padding-bottom: 10px; border-bottom: 3px solid var(--myx-accent); }
+.myx .pagetitle { margin: 0 25px 15px 20px; padding: 12px 0 10px; border-bottom: 3px solid var(--myx-edge); }
 /* stessi margini dei contenuti sottostanti (riquadri a sinistra, schede a destra) */
 .myx #store_errors { margin: 0 25px 10px 20px !important; }
-.myx .pagetitle-icon i { color: var(--myx-accent); }
+.myx .pagetitle-icon i { font-size: inherit; color: var(--myx-accent); }
 .myx .myx-version {
   display: inline-block; vertical-align: middle; margin-left: 6px; padding: 2px 9px;
-  font-size: 12px; font-weight: 600; line-height: 1.5; color: #fff; background: var(--myx-accent); border-radius: 10px;
+  font-size: 12px; font-weight: 600; line-height: 1.5; color: #fff; background: var(--myx-edge); border-radius: 10px;
 }
 
-.myx .sidebar2 .box { border-top: 3px solid var(--myx-accent); }
+.myx .sidebar2 .box { border-top: 3px solid var(--myx-edge); }
 .myx .sidebar2 .box h4 {
   font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--myx-accent);
 }
 .myx .category_list ul { padding: 0; list-style: none; }
 .myx .category_list li { margin: 0 -15px; padding: 3px 15px 3px 12px; border-left: 3px solid transparent; }
-.myx .category_list li.active { background: var(--myx-accent-soft); border-left-color: var(--myx-accent); }
+.myx .category_list li.active { background: var(--myx-accent-soft); border-left-color: var(--myx-edge); }
 .myx .category_list li.active > a { color: var(--myx-accent); }
 
 .myx .myx-list-head h2 { margin: 0 0 10px; font-size: 20px; font-weight: 400; line-height: 1.3; }
@@ -603,7 +603,7 @@ progress#install_file_prg {
   color: var(--myx-accent); background: var(--myx-accent-soft); border-radius: 10px;
 }
 
-.myx .catalog_item .item_content { border-top: 2px solid var(--myx-accent); }
+.myx .catalog_item .item_content { border-top: 2px solid var(--myx-edge); }
 .myx .typesbadge { color: var(--myx-accent); }
 .myx.darkness .typesbadge { background: #2a2d35; border-color: #414449; }
 
@@ -627,7 +627,7 @@ progress#install_file_prg {
 }
 .myx-modal {
   position: relative; width: 100%; max-width: 500px; padding: 22px 24px 20px;
-  background: #fff; color: #333; border-top: 4px solid var(--myx-accent); border-radius: 4px;
+  background: #fff; color: #333; border-top: 4px solid var(--myx-edge); border-radius: 4px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, .25); font-size: 14px; line-height: 1.5;
 }
 .myx-modal-close {
@@ -646,7 +646,7 @@ progress#install_file_prg {
 }
 .myx-modal-type { color: var(--myx-accent); background: var(--myx-accent-soft); }
 .myx-modal-fav { color: #b9770e; background: rgba(240, 173, 78, .15); }
-.myx-modal-feat { color: var(--myx-accent); border: 1px solid var(--myx-accent); padding: 1px 7px; }
+.myx-modal-feat { color: var(--myx-accent); border: 1px solid var(--myx-edge); padding: 1px 7px; }
 .myx-modal-desc { margin: 0 0 14px; color: #555; }
 .myx-modal-meta { margin: 0 0 4px; padding: 12px 0 0; list-style: none; border-top: 1px solid #e6e6e6; }
 .myx-modal-meta li { display: flex; align-items: baseline; padding: 3px 0; }
@@ -683,7 +683,7 @@ body.darkness .fancybox-skin { background: #262a30 !important; }
 .myx .store-sources .myx-src-count { color: #999; font-size: 11px; }
 .myx .store-sources:not(.is-filterable) .myx-src-all { display: none; }
 .myx .store-sources:not(.is-filterable) a.myx-src { color: inherit; cursor: default; pointer-events: none; text-decoration: none; }
-.myx .store-sources li.active { background: var(--myx-accent-soft); border-left-color: var(--myx-accent); }
+.myx .store-sources li.active { background: var(--myx-accent-soft); border-left-color: var(--myx-edge); }
 .myx .store-sources li.active > a.myx-src { color: var(--myx-accent); font-weight: bold; }
 .myx .store-sources:not(.is-filterable) li.active { background: none; border-left-color: transparent; }
 .myx .store-sources a.myx-src, .myx .store-sources a.myx-src:focus { text-decoration: none; outline: none; }
@@ -780,7 +780,7 @@ body.darkness .fancybox-skin { background: #262a30 !important; }
 
 /* 1.5.9: ultima versione accanto al nome (come in Evo 3.5); tolta la riga in fondo con versione e download */
 .catalog_item h3 .myx-ver-pill { display: inline-block; position: relative; top: -0.2em; margin-left: 4px; padding: 1px 8px;
-  border: 1px solid var(--myx-accent); border-radius: 10px; color: var(--myx-accent); background: var(--myx-accent-soft);
+  border: 1px solid var(--myx-edge); border-radius: 10px; color: var(--myx-accent); background: var(--myx-accent-soft);
   font-size: 11px; font-weight: 600; line-height: 1.5; vertical-align: middle; white-space: nowrap; }
 .myx .install_extras { height: 52px; }
 .myx .info_extras { bottom: 60px; }
@@ -823,10 +823,10 @@ body.darkness .fancybox-skin { background: #262a30 !important; }
    (prima il bordo superiore passava da 2 a 1 px e tutto il contenuto saltava di un pixel) */
 .myx .item_list .catalog_item .item_content { transition: border-color .15s ease, box-shadow .15s ease; }
 .myx .item_list .catalog_item .item_content:hover {
-  border: 1px solid #e0e0e0; border-top: 2px solid var(--myx-accent);
-  border-color: var(--myx-accent); box-shadow: 0 4px 14px rgba(0, 0, 0, .08);
+  border: 1px solid #e0e0e0; border-top: 2px solid var(--myx-edge);
+  border-color: var(--myx-edge); box-shadow: 0 4px 14px rgba(0, 0, 0, .08);
 }
-.darkness.myx .item_list .catalog_item .item_content:hover { border-color: var(--myx-accent); box-shadow: 0 4px 16px rgba(0, 0, 0, .35); }
+.darkness.myx .item_list .catalog_item .item_content:hover { border-color: var(--myx-edge); box-shadow: 0 4px 16px rgba(0, 0, 0, .35); }
 
 /* 1.6.1: "Installa con opzioni" nella finestra dei dettagli (installer completo), a sinistra dei pulsanti */
 .myx-modal > .myx-modal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }

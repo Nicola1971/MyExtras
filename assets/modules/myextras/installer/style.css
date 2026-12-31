@@ -2,8 +2,8 @@
    Sostituisce lo stile dell'installer originale di Extras (immagini in img/ non più usate). */
 
 .myx-inst {
-  --myx-accent: #0e80cb;
-  --myx-accent-soft: rgba(14, 128, 203, .1);
+  --myx-accent: var(--evo-accent-text, #0e80cb); --myx-edge: var(--evo-accent, #0e80cb);
+  --myx-accent-soft: var(--evo-accent-soft, rgba(14, 128, 203, .1));
   --myx-text: #333;
   --myx-muted: #777;
   --myx-line: #e3e3e3;
@@ -19,8 +19,8 @@
   font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 .myx-inst.darkness {
-  --myx-accent: #4fb0ee;
-  --myx-accent-soft: rgba(79, 176, 238, .14);
+  --myx-accent: var(--evo-accent-text, #4fb0ee); --myx-edge: var(--evo-accent, #4fb0ee);
+  --myx-accent-soft: var(--evo-accent-soft, rgba(79, 176, 238, .14));
   --myx-text: #d6d9de;
   --myx-muted: #9aa1ab;
   --myx-line: #3a3f47;
@@ -33,7 +33,7 @@
 .myx-inst *, .myx-inst *::before, .myx-inst *::after { box-sizing: border-box; }
 
 .myx-inst-wrap {
-  border-top: 4px solid var(--myx-accent);
+  border-top: 4px solid var(--myx-edge);
   padding: 22px 24px 0;
   min-height: 100vh;
 }
@@ -66,7 +66,7 @@
   font-size: 13px;
   cursor: pointer;
 }
-.myx-btn-light:hover, .myx-btn-light:focus { border-color: var(--myx-accent); color: var(--myx-accent); outline: none; }
+.myx-btn-light:hover, .myx-btn-light:focus { border-color: var(--myx-edge); color: var(--myx-accent); outline: none; }
 
 /* sezioni (template, TV, chunk, moduli, plugin, snippet) */
 .myx-sect { margin: 0 0 16px; border: 1px solid var(--myx-line); border-radius: 4px; overflow: hidden; }
